@@ -1,4 +1,7 @@
 /**
+ * ⚠️ 舊版 (v1) 加密工具 — 僅供讀取舊資料並遷移至 Vault v2 (見 vault.ts)。
+ * 金鑰由 Email + 固定鹽值衍生，安全性不足，新資料請勿再使用。
+ *
  * 用戶端 AES-256-GCM 加密工具 (v2.23.0 Email 核心版)
  * ─────────────────────────────────────────────
  * 變更：
@@ -11,7 +14,7 @@ import type { DriveDB } from "./driveFile";
 const SALT_HEX = "5367636d2d76312d73616c74"; // "sgcm-v1-salt"
 const ITERATIONS = 100_000;
 
-function hexToUint8(hex: string): Uint8Array {
+function hexToUint8(hex: string): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(hex.length / 2);
   for (let i = 0; i < hex.length; i += 2) {
     bytes[i / 2] = parseInt(hex.substring(i, 2 + i), 16);
@@ -64,7 +67,7 @@ function uint8ToBase64(arr: Uint8Array): string {
   return btoa(binary);
 }
 
-function base64ToUint8(b64: string): Uint8Array {
+function base64ToUint8(b64: string): Uint8Array<ArrayBuffer> {
   const binary = atob(b64);
   const arr = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) {

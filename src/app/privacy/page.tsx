@@ -11,7 +11,7 @@ import Image from "next/image";
 import { VERSION } from "@/constants/version";
 
 /**
- * ZJ Card Privacy Policy & Legal Disclaimer Page (VERSION 2.34.0)
+ * ZJ Card Privacy Policy & Legal Disclaimer Page (VERSION 2.35.0)
  * ─────────────────────────────────────────────
  * Redesigned for high aesthetics, performance, and compliance.
  * Includes both Chinese and English versions.
@@ -20,7 +20,7 @@ export default function PrivacyPage() {
   const router = useRouter();
   const githubUrl = "https://github.com/JZC-DC/gift.jzc.tw";
   const contactEmail = "admin@jzc.tw";
-  const lastUpdated = "2026-04-20";
+  const lastUpdated = "2026-11-29";
 
   return (
     <div className="min-h-[100dvh] bg-slate-50 flex flex-col font-sans text-slate-900 pb-24 selection:bg-[#34DA4F]/30">
@@ -164,7 +164,7 @@ export default function PrivacyPage() {
                         <div className="p-5 bg-slate-50 rounded-[1.8rem] border border-slate-100 space-y-2">
                            <Lock size={20} className="text-[#34DA4F]" />
                            <h4 className="font-black text-slate-800">傳輸與儲存加密</h4>
-                           <p className="text-xs leading-relaxed">使用 AES-256-GCM 高強度加密，密鑰依據您的帳戶於本機生成，開發者亦無法解讀內容。</p>
+                           <p className="text-xs leading-relaxed">使用 AES-256-GCM 高強度加密，金鑰由您自設的同步密碼於本機保護，同步密碼不會上傳，開發者與 Google 皆無法解讀內容。</p>
                         </div>
                         <div className="p-5 bg-slate-50 rounded-[1.8rem] border border-slate-100 space-y-2">
                            <Globe size={20} className="text-[#34DA4F]" />
@@ -284,7 +284,7 @@ export default function PrivacyPage() {
                      <span className="w-1.5 h-1.5 bg-slate-300 rounded-full" />
                      2. Security Measures
                   </h4>
-                  <p>Implementing PDPA Article 27, all sensitive data is encrypted via AES-256-GCM locally. Keys are dynamically generated based on your identity; developers cannot access your data.</p>
+                  <p>Implementing PDPA Article 27, all sensitive data is encrypted via AES-256-GCM locally. The data key is randomly generated on your device and protected by a sync password that never leaves it; neither the developer nor Google can access your data.</p>
                </div>
 
                <div className="space-y-3 p-6 bg-white rounded-3xl border border-slate-100/50">

@@ -1,6 +1,6 @@
 {
   "name": "sgcm-web",
-  "version": "2.34.0",
+  "version": "2.35.0",
   "browserslist": [
     "> 0.5%",
     "last 2 versions",
