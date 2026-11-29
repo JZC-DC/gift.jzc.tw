@@ -151,6 +151,9 @@ export function useDriveSync() {
         if (deviceKey && useVaultStore.getState().status !== "ready") {
           useVaultStore.getState().setReady(deviceKey);
           await (useCardStore.persist as any).rehydrate();
+        } else if (!deviceKey) {
+          // 尚未升級的裝置：先讀取舊格式的本機快取，即使雲端同步失敗也能顯示卡片
+          await (useCardStore.persist as any).rehydrate();
         }
 
         // 1. 取得資料檔與金鑰 (皆在隱藏應用程式資料夾)

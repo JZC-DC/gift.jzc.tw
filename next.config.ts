@@ -14,7 +14,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' https://www.googleapis.com https://va.vercel-scripts.com https://vitals.vercel-insights.com",
+  "connect-src 'self' https://www.googleapis.com https://*.googleapis.com https://*.googleusercontent.com https://va.vercel-scripts.com https://vitals.vercel-insights.com",
   "media-src 'self' blob: mediastream:",
   "worker-src 'self' blob:",
   "manifest-src 'self'",

@@ -218,6 +218,20 @@ describe('useDriveSync migration to random key (v3)', () => {
     expect(drive.writes).toBe(0);
   });
 
+  it('still shows cards from the old local cache when cloud sync fails', async () => {
+    const foreign = await encryptDB(legacyDB([card('1', 100)]), 'someone-else@example.com');
+    drive.add('zj-card-private-sync.json', 'appDataFolder', foreign);
+    const { encryptText } = await import('@/lib/crypto');
+    const localState = JSON.stringify({ state: { cards: [{ ...card('4', 40), isSynced: true }, { ...card('6', 60), isSynced: true }], customMerchants: [] }, version: 0 });
+    localStorage.setItem('sgcm-cards-v1', await encryptText(localState, UID));
+
+    await runSession();
+
+    expect(useAuthStore.getState().syncError).toBe(true);
+    expect(useCardStore.getState().cards.map((c) => c.id).sort()).toEqual(['4', '6']);
+    expect(drive.writes).toBe(0);
+  });
+
   it('starts a brand-new user with an encrypted empty file', async () => {
     await runSession();
     expect(useAuthStore.getState().syncError).toBe(false);
