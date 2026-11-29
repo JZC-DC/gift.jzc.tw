@@ -25,6 +25,7 @@ class FakeDrive {
   seq = 0;
   writes = 0;
   failKeyRead = false;
+  failCreate = false;
   add(name: string, space: string, content: string) {
     const id = `f${++this.seq}`;
     const t = this.seq;
@@ -49,6 +50,12 @@ class FakeDrive {
         .sort((a, b) => (desc ? b.modified - a.modified : a.created - b.created));
       return json({ files: list.map((f) => ({ id: f.id })) });
     }
+    if (path === '/drive/v3/files' && method === 'POST') {
+      if (this.failCreate) return new Response(JSON.stringify({ error: { errors: [{ reason: 'storageQuotaExceeded' }], message: 'quota' } }), { status: 403 });
+      const meta = JSON.parse(String(init.body));
+      const space = meta.parents[0] === 'appDataFolder' ? 'appDataFolder' : 'drive';
+      return json({ id: this.add(meta.name, space, '') });
+    }
     if (path === '/upload/drive/v3/files' && method === 'POST') {
       const form = init.body as FormData;
       const meta = JSON.parse(await blobText(form.get('metadata') as Blob));
@@ -63,7 +70,7 @@ class FakeDrive {
       f.modified = ++this.seq;
       f.revisions.push(`r${this.seq}`);
       f.revContent.set(`r${this.seq}`, f.content);
-      this.writes++;
+      if (f.name !== 'zj-card-key.json') this.writes++;
       return json({});
     }
     m = /^\/drive\/v3\/files\/([^/]+)\/revisions$/.exec(path);
@@ -348,5 +355,17 @@ describe('useDriveSync migration to random key (v3)', () => {
     expect(useAuthStore.getState().syncError).toBe(false);
     expect(useCardStore.getState().cards.map((c) => c.id).sort()).toEqual(['2', '3']);
     expect((await readV3(drive)).cards.map((c) => c.id).sort()).toEqual(['2', '3']);
+  });
+  it('logs the Google error reason when creating the key file fails', async () => {
+    drive.add('zj-card-private-sync.json', 'appDataFolder', await encryptDB(legacyDB([card('1', 100)]), EMAIL));
+    drive.add('zj-card-sync.json', 'drive', await encryptDB(legacyDB([card('1', 100)]), EMAIL));
+    drive.failCreate = true;
+
+    await runSession();
+
+    expect(useAuthStore.getState().syncError).toBe(true);
+    expect(useCardStore.getState().syncLogs.join('\n')).toContain('storageQuotaExceeded');
+    expect(useCardStore.getState().cards.map((c) => c.id)).toEqual(['1']);
+    expect(drive.writes).toBe(0);
   });
 });
