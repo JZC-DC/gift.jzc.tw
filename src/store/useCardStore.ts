@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import { decryptText } from "@/lib/crypto";
+import { encryptText, decryptText } from "@/lib/crypto";
 import { encryptLocal, decryptLocal, isLocalEncrypted } from "@/lib/vault";
 import { useVaultStore } from "./useVaultStore";
 import { useAuthStore } from "./useAuthStore";
@@ -155,10 +155,18 @@ export const useCardStore = create<CardStore>()(
           }
         },
         setItem: async (name, value) => {
-          // 取得金鑰前不寫入，避免以弱金鑰存放
           const dek = useVaultStore.getState().dek;
-          if (!dek) return;
           try {
+            if (!dek) {
+              // 尚未取得新金鑰 (例如雲端同步失敗)：沿用舊格式保存，避免新增的卡片遺失；
+              // 但絕不把已升級的新格式資料降級
+              const existing = localStorage.getItem(name);
+              if (existing && isLocalEncrypted(existing)) return;
+              const uid = useAuthStore.getState().user?.uid;
+              if (!uid) return;
+              localStorage.setItem(name, await encryptText(value, uid));
+              return;
+            }
             localStorage.setItem(name, await encryptLocal(value, dek));
           } catch (e) {
             console.error("[Storage] 本地加密失敗:", e);
