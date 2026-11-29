@@ -339,4 +339,14 @@ describe('useDriveSync migration to random key (v3)', () => {
     expect(useCardStore.getState().cards.map((c) => c.id)).toEqual(['5']);
     expect(drive.writes).toBe(0);
   });
+  it('recovers from the root file when the old hidden file cannot be decrypted', async () => {
+    drive.add('zj-card-private-sync.json', 'appDataFolder', await encryptDB(legacyDB([card('1', 100)]), 'someone-else@example.com'));
+    drive.add('zj-card-sync.json', 'drive', await encryptDB(legacyDB([card('2', 200), card('3', 300)]), EMAIL));
+
+    await runSession();
+
+    expect(useAuthStore.getState().syncError).toBe(false);
+    expect(useCardStore.getState().cards.map((c) => c.id).sort()).toEqual(['2', '3']);
+    expect((await readV3(drive)).cards.map((c) => c.id).sort()).toEqual(['2', '3']);
+  });
 });
