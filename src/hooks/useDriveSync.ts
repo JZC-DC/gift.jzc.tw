@@ -102,6 +102,34 @@ function unionCards(...lists: DriveCard[][]): DriveCard[] {
   return Array.from(map.values());
 }
 
+/**
+ * 從 Drive 根目錄舊檔與隱藏檔的歷史版本救回卡片。都找不到時丟出錯誤 (呼叫端不會寫入)。
+ */
+async function recoverFromHistory(
+  token: string, hid: string, vid: string | null, keys: CryptoKey[], email: string, uid?: string,
+): Promise<DriveDB> {
+  let rootCards: DriveCard[] = [];
+  if (vid) {
+    const rootDb = await decryptAnyFormat(await readDriveText(token, vid).catch(() => ""), keys, email, uid);
+    rootCards = rootDb?.cards ?? [];
+  }
+  let revisionDb: DriveDB | null = null;
+  const revisions = await listRevisions(token, hid);
+  for (const rev of revisions.reverse()) {
+    const text = await readRevisionText(token, hid, rev).catch(() => "");
+    if (!text.trim()) continue;
+    const db = await decryptAnyFormat(text, keys, email, uid);
+    if (db && db.cards.length > 0) { revisionDb = db; break; }
+  }
+  if (rootCards.length === 0 && !revisionDb) {
+    throw new Error("雲端資料無法解密，且找不到可救回的舊版資料。");
+  }
+  return {
+    ...(revisionDb ?? { version: 1, lastModified: Date.now(), customMerchants: [] }),
+    cards: unionCards(rootCards, revisionDb?.cards ?? []),
+  } as DriveDB;
+}
+
 export function useDriveSync() {
   const { user, setSyncStatus, setSyncError } = useAuthStore();
   const {
@@ -250,27 +278,7 @@ export function useDriveSync() {
               cloudDb = alt.db;
               addSyncLog(`🩹 已用另一把金鑰解開資料，統一改用同一把金鑰。`);
             } else {
-              const allKeys = [dek, ...others];
-              let rootCards: DriveCard[] = [];
-              if (vid) {
-                const rootDb = await decryptAnyFormat(await readDriveText(token, vid).catch(() => ""), allKeys, primaryEmail, legacyUid);
-                rootCards = rootDb?.cards ?? [];
-              }
-              let revisionDb: DriveDB | null = null;
-              const revisions = await listRevisions(token, hid);
-              for (const rev of revisions.reverse()) {
-                const text = await readRevisionText(token, hid, rev).catch(() => "");
-                if (!text.trim()) continue;
-                const db = await decryptAnyFormat(text, allKeys, primaryEmail, legacyUid);
-                if (db && db.cards.length > 0) { revisionDb = db; break; }
-              }
-              if (rootCards.length === 0 && !revisionDb) {
-                throw new Error("雲端資料無法解密，且找不到可救回的舊版資料。");
-              }
-              cloudDb = {
-                ...(revisionDb ?? { version: 1, lastModified: Date.now(), customMerchants: [] }),
-                cards: unionCards(rootCards, revisionDb?.cards ?? []),
-              } as DriveDB;
+              cloudDb = await recoverFromHistory(token, hid, vid, [dek, ...others], primaryEmail, legacyUid);
               migrated = true;
               addSyncLog(`🩹 已從舊版同步檔救回 ${cloudDb.cards.length} 張卡片。`);
             }
@@ -278,7 +286,14 @@ export function useDriveSync() {
           }
         } else {
           // 舊版資料：用舊金鑰解開後轉換為新格式
-          cloudDb = await decryptLegacyDB(hiddenText, primaryEmail, legacyUid);
+          try {
+            cloudDb = await decryptLegacyDB(hiddenText, primaryEmail, legacyUid);
+          } catch {
+            // 隱藏檔解不開：改從根目錄舊檔與歷史版本救回 (找不回來才丟出錯誤)
+            addSyncLog(`⚠️ 隱藏同步檔無法解析，嘗試從舊版同步檔救回...`);
+            cloudDb = await recoverFromHistory(token, hid, vid, [dek], primaryEmail, legacyUid);
+            addSyncLog(`🩹 已從舊版同步檔救回 ${cloudDb.cards.length} 張卡片。`);
+          }
           if (vid) {
             try {
               const visibleDb = await decryptLegacyDB(await readDriveText(token, vid), primaryEmail, legacyUid);
