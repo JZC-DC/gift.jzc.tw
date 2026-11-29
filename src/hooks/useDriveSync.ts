@@ -33,8 +33,18 @@ import {
   type VaultHeader,
 } from "@/lib/vault";
 import { loadDeviceKey, saveDeviceKey } from "@/lib/keyStore";
+import { mergeCards } from "@/lib/mergeCards";
 
 const MAX_BACKOFF_MS = 60_000;
+const LEGACY_CLEANUP_KEY = "zj-legacy-cleanup-pending";
+
+function readLegacyCleanupFlag(): boolean {
+  try {
+    return localStorage.getItem(LEGACY_CLEANUP_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 export function useDriveSync() {
   const { user, setSyncStatus, setSyncError } = useAuthStore();
@@ -235,24 +245,30 @@ export function useDriveSync() {
         const { db: cleanedDb, changed } = cleanupTrash(cloudDb);
 
         const localCards = useCardStore.getState().cards;
-        const cardMap = new Map<string, any>();
-        cleanedDb.cards.forEach((c) => cardMap.set(c.id, { ...c, isSynced: true }));
-        localCards.filter((c) => !c.isSynced).forEach((c) => cardMap.set(c.id, c));
-
-        setCards(Array.from(cardMap.values()));
+        const mergedCards = mergeCards(cleanedDb.cards, localCards, migrated);
+        setCards(mergedCards as any);
         if (cleanedDb.customMerchants) {
           cleanedDb.customMerchants.forEach((m) => addCustomMerchant(m));
         }
 
-        // 4. 遷移或清理後寫回 v2 格式，並移除以舊金鑰加密的歷史版本
+        // 4. 遷移或清理後寫回 v2 格式
         if (migrated || changed) {
-          const body = await encryptEnvelope(cleanedDb, dek, header);
+          const toWrite: DriveDB = migrated
+            ? { ...cleanedDb, cards: mergedCards.map(({ isSynced: _, ...c }) => c) }
+            : cleanedDb;
+          const body = await encryptEnvelope(toWrite, dek, header);
           await writeDriveText(token, hid, body, addSyncLog);
           await writeDriveText(token, vid, body).catch(() => {});
           if (migrated) {
-            await deleteOldRevisions(token, hid, addSyncLog);
-            await deleteOldRevisions(token, vid, addSyncLog);
+            // 舊版本先保留作為安全網，下次以同步密碼成功解鎖後才清除
+            try { localStorage.setItem(LEGACY_CLEANUP_KEY, "1"); } catch {}
+            setCards(mergedCards.map((c) => ({ ...c, isSynced: true })) as any);
           }
+        } else if (readLegacyCleanupFlag()) {
+          // 5. 遷移後的下一次啟動：確認 v2 可正常解開後，刪除以舊金鑰加密的歷史版本
+          await deleteOldRevisions(token, hid, addSyncLog);
+          await deleteOldRevisions(token, vid, addSyncLog);
+          try { localStorage.removeItem(LEGACY_CLEANUP_KEY); } catch {}
         }
 
         setSyncStatus(false, Date.now());
