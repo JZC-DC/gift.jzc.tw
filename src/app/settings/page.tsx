@@ -9,14 +9,11 @@ import {
   ChevronLeft, LogOut, Trash2, Plus, Store, RotateCcw, 
   RefreshCw, ShieldCheck, ChevronRight, CheckCircle2, 
   Terminal, AlertTriangle, Zap, Trash, Lock, HeartHandshake,
-  UserX, ShieldAlert, X, KeyRound
+  UserX, ShieldAlert, X
 } from "lucide-react";
 import { VERSION } from "@/constants/version";
-import { writeDriveText, deleteOldRevisions } from "@/lib/driveFile";
 import { resetCloudData } from "@/lib/resetSync";
 import { clearDeviceKeys } from "@/lib/keyStore";
-import { changeVaultPassword, encryptEnvelope, validatePassword, WrongPasswordError, MIN_PASSWORD_LENGTH } from "@/lib/vault";
-import { useVaultStore } from "@/store/useVaultStore";
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -76,7 +73,7 @@ export default function SettingsPage() {
   };
 
   const handleLogout = async () => {
-    // 登出時移除此裝置記住的資料金鑰，下次登入需重新輸入同步密碼
+    // 登出時移除此裝置記住的資料金鑰
     await clearDeviceKeys();
     await signOut({ callbackUrl: "/" });
   };
@@ -236,12 +233,11 @@ export default function SettingsPage() {
            <div className="flex items-start gap-2 bg-slate-50 p-4 rounded-2xl border border-slate-100">
               <ShieldCheck size={16} className="text-[#34DA4F] shrink-0 mt-0.5" />
               <p className="text-[10px] text-slate-400 font-bold leading-normal italic">
-                雲端資料以您的同步密碼加密，只有您能解開。如果您需要重新開始，請點選終端機圖示展開重設選項。
+                雲端資料以您專屬的隨機金鑰加密，金鑰存放在只有本程式能存取的 Google Drive 隱藏空間。如果您需要重新開始，請點選終端機圖示展開重設選項。
               </p>
            </div>
         </section>
 
-        <SyncPasswordSection />
 
         {/* 商家管理 (v2.29.0 Lockdown) */}
         <section>
@@ -450,104 +446,3 @@ function DeleteAccountModal({
   );
 }
 
-/** 同步密碼管理：變更密碼、鎖定此裝置 */
-function SyncPasswordSection() {
-  const { user } = useAuthStore();
-  const { cards, customMerchants, cloudFileIds, addSyncLog } = useCardStore();
-  const { header, dek, setHeader } = useVaultStore();
-  const [open, setOpen] = useState(false);
-  const [current, setCurrent] = useState("");
-  const [next, setNext] = useState("");
-  const [confirmNext, setConfirmNext] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
-
-  const inputClass = "w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 text-sm font-bold outline-none focus:border-[#34DA4F] focus:bg-white transition-all";
-
-  const handleChange = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!header || !dek || !user?.driveToken || !cloudFileIds.hidden) {
-      setMessage({ type: "error", text: "同步尚未就緒，請稍後再試。" });
-      return;
-    }
-    const err = validatePassword(next);
-    if (err) return setMessage({ type: "error", text: err });
-    if (next !== confirmNext) return setMessage({ type: "error", text: "兩次輸入的新密碼不一致" });
-
-    setBusy(true);
-    setMessage(null);
-    try {
-      const newHeader = await changeVaultPassword(header, current, next);
-      const db = {
-        version: 1,
-        lastModified: Date.now(),
-        cards: cards.map(({ isSynced: _, ...c }) => c) as any,
-        customMerchants,
-      };
-      const body = await encryptEnvelope(db, dek, newHeader);
-      await writeDriveText(user.driveToken, cloudFileIds.hidden, body, addSyncLog);
-      if (cloudFileIds.visible) await writeDriveText(user.driveToken, cloudFileIds.visible, body).catch(() => {});
-      setHeader(newHeader);
-      // 移除以舊密碼包裝的歷史版本
-      await deleteOldRevisions(user.driveToken, cloudFileIds.hidden, addSyncLog);
-      if (cloudFileIds.visible) await deleteOldRevisions(user.driveToken, cloudFileIds.visible);
-      addSyncLog("🔑 同步密碼已變更。");
-      setCurrent("");
-      setNext("");
-      setConfirmNext("");
-      setMessage({ type: "success", text: "同步密碼已變更。其他裝置下次解鎖時請使用新密碼。" });
-    } catch (e: any) {
-      setMessage({ type: "error", text: e instanceof WrongPasswordError ? "目前的同步密碼不正確" : `變更失敗：${e?.message || e}` });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleLockDevice = async () => {
-    await clearDeviceKeys();
-    window.location.reload();
-  };
-
-  return (
-    <section>
-      <h3 className="text-xs font-black text-slate-400 mb-3 px-2 flex items-center gap-2 uppercase tracking-widest leading-none">
-        <KeyRound size={14} /> 同步密碼
-      </h3>
-      <div className="bg-white p-6 rounded-[2.5rem] border border-slate-100 shadow-sm flex flex-col gap-3">
-        {!open ? (
-          <button
-            onClick={() => setOpen(true)}
-            className="w-full flex justify-between items-center py-3 px-1 font-black text-sm text-slate-800"
-          >
-            變更同步密碼 <ChevronRight size={18} className="text-slate-300" />
-          </button>
-        ) : (
-          <form onSubmit={handleChange} className="flex flex-col gap-3">
-            <input type="password" autoComplete="current-password" placeholder="目前的同步密碼" value={current} onChange={(e) => setCurrent(e.target.value)} className={inputClass} />
-            <input type="password" autoComplete="new-password" placeholder={`新的同步密碼（至少 ${MIN_PASSWORD_LENGTH} 個字元）`} value={next} onChange={(e) => setNext(e.target.value)} className={inputClass} />
-            <input type="password" autoComplete="new-password" placeholder="再次輸入新的同步密碼" value={confirmNext} onChange={(e) => setConfirmNext(e.target.value)} className={inputClass} />
-            <div className="flex gap-2">
-              <button type="button" onClick={() => { setOpen(false); setMessage(null); }} className="flex-1 py-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-xs font-black text-slate-500">
-                取消
-              </button>
-              <button type="submit" disabled={busy || !current || !next} className="flex-1 py-3.5 rounded-2xl bg-slate-900 text-[#34DA4F] text-xs font-black disabled:opacity-40 flex items-center justify-center gap-2">
-                {busy && <RefreshCw size={14} className="animate-spin" />} {busy ? "處理中..." : "確認變更"}
-              </button>
-            </div>
-          </form>
-        )}
-        {message && (
-          <p role="status" className={`text-xs font-black px-1 ${message.type === "error" ? "text-red-500" : "text-[#0EBE2C]"}`}>{message.text}</p>
-        )}
-        <div className="h-px bg-slate-50" />
-        <button onClick={handleLockDevice} className="w-full flex justify-between items-center py-3 px-1 font-black text-sm text-slate-800">
-          <span className="flex flex-col items-start">
-            鎖定此裝置
-            <span className="text-[10px] text-slate-400 font-bold mt-1">移除此裝置記住的金鑰，下次開啟需輸入同步密碼</span>
-          </span>
-          <Lock size={18} className="text-slate-300" />
-        </button>
-      </div>
-    </section>
-  );
-}

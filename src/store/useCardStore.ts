@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { decryptText } from "@/lib/crypto";
-import { encryptLocal, decryptLocal, isLocalV2 } from "@/lib/vault";
+import { encryptLocal, decryptLocal, isLocalEncrypted } from "@/lib/vault";
 import { useVaultStore } from "./useVaultStore";
 import { useAuthStore } from "./useAuthStore";
 
@@ -24,7 +24,7 @@ interface CardStore {
   cards: Card[];
   isInitialized: boolean;
   customMerchants: string[];
-  cloudFileIds: { visible: string | null; hidden: string | null };
+  cloudFileIds: { visible: string | null; hidden: string | null; key: string | null };
   
   // v2.12.0 極速閃電佇列
   syncQueue: string[];
@@ -43,7 +43,7 @@ interface CardStore {
   setGlobalSyncing: (isSyncing: boolean) => void;
   removeFromQueue: (ids: string[]) => void;
   finishInitialization: () => void;
-  setCloudFileIds: (ids: { visible: string | null; hidden: string | null }) => void;
+  setCloudFileIds: (ids: { visible: string | null; hidden: string | null; key: string | null }) => void;
   addSyncLog: (msg: string) => void;
 }
 
@@ -55,7 +55,7 @@ export const useCardStore = create<CardStore>()(
       customMerchants: [],
       syncQueue: [],
       isGlobalSyncing: false,
-      cloudFileIds: { visible: null, hidden: null },
+      cloudFileIds: { visible: null, hidden: null, key: null },
       syncLogs: [],
 
       addSyncLog: (msg) => {
@@ -138,8 +138,8 @@ export const useCardStore = create<CardStore>()(
           const value = localStorage.getItem(name);
           if (!value) return null;
           try {
-            // v2.35.0 保險箱格式：需先解鎖取得資料金鑰
-            if (isLocalV2(value)) {
+            // v2.35.0 新格式：需先取得資料金鑰
+            if (isLocalEncrypted(value)) {
               const dek = useVaultStore.getState().dek;
               if (!dek) return null;
               return await decryptLocal(value, dek);
@@ -155,7 +155,7 @@ export const useCardStore = create<CardStore>()(
           }
         },
         setItem: async (name, value) => {
-          // 未解鎖前不寫入，避免以弱金鑰或明文存放
+          // 取得金鑰前不寫入，避免以弱金鑰存放
           const dek = useVaultStore.getState().dek;
           if (!dek) return;
           try {

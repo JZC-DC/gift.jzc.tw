@@ -1,18 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import {
-  createVault,
-  unlockVault,
-  changeVaultPassword,
+  generateRawKey,
+  importDataKey,
   encryptEnvelope,
   decryptEnvelope,
   parseEnvelope,
-  headerOf,
   encryptLocal,
   decryptLocal,
-  isLocalV2,
-  validatePassword,
-  WrongPasswordError,
-  PBKDF2_ITERATIONS,
+  isLocalEncrypted,
 } from './vault';
 import { encryptDB } from './crypto';
 import { decryptLegacyDB, type DriveDB } from './driveFile';
@@ -36,66 +31,52 @@ const sampleDB = (): DriveDB => ({
   customMerchants: [],
 });
 
-describe('Vault v2 (vault.ts)', () => {
-  const password = 'correct horse battery';
-
-  it('rejects passwords that are too short', async () => {
-    expect(validatePassword('short')).not.toBeNull();
-    expect(validatePassword('longenough')).toBeNull();
-    await expect(createVault('short')).rejects.toThrow();
+describe('Random data key (vault.ts)', () => {
+  it('generates a different 256-bit key every time', () => {
+    const a = generateRawKey();
+    const b = generateRawKey();
+    expect(a).not.toBe(b);
+    expect(atob(a)).toHaveLength(32);
   });
 
-  it('round-trips data through an envelope and unlocks with the password', async () => {
-    const { header, dek } = await createVault(password);
-    expect(header.kdf.iter).toBe(PBKDF2_ITERATIONS);
-
-    const text = await encryptEnvelope(sampleDB(), dek, header);
+  it('round-trips data through an envelope', async () => {
+    const key = await importDataKey(generateRawKey());
+    const text = await encryptEnvelope(sampleDB(), key);
     expect(text).not.toContain('1234567890123456');
 
     const envelope = parseEnvelope(text);
     expect(envelope).not.toBeNull();
-
-    const unlocked = await unlockVault(headerOf(envelope!), password);
-    expect(await decryptEnvelope(envelope!, unlocked)).toEqual(sampleDB());
+    expect(await decryptEnvelope(envelope!, key)).toEqual(sampleDB());
   });
 
-  it('does not let the account email unlock the vault', async () => {
-    const { header } = await createVault(password);
-    await expect(unlockVault(header, 'test-user@example.com')).rejects.toBeInstanceOf(WrongPasswordError);
+  it('cannot be decrypted with another key', async () => {
+    const key = await importDataKey(generateRawKey());
+    const other = await importDataKey(generateRawKey());
+    const envelope = parseEnvelope(await encryptEnvelope(sampleDB(), key))!;
+    await expect(decryptEnvelope(envelope, other)).rejects.toThrow();
   });
 
-  it('uses a random salt for every vault', async () => {
-    const a = await createVault(password);
-    const b = await createVault(password);
-    expect(a.header.kdf.salt).not.toBe(b.header.kdf.salt);
-    expect(a.header.wrappedKey.ct).not.toBe(b.header.wrappedKey.ct);
+  it('is never mistaken for legacy data', async () => {
+    const key = await importDataKey(generateRawKey());
+    const text = await encryptEnvelope(sampleDB(), key);
+    await expect(decryptLegacyDB(text, 'test-user@example.com')).rejects.toThrow();
   });
 
-  it('creates a non-extractable data key', async () => {
-    const { dek } = await createVault(password);
-    expect(dek.extractable).toBe(false);
-    await expect(crypto.subtle.exportKey('raw', dek)).rejects.toThrow();
+  it('imports the key as non-extractable', async () => {
+    const key = await importDataKey(generateRawKey());
+    expect(key.extractable).toBe(false);
+    await expect(crypto.subtle.exportKey('raw', key)).rejects.toThrow();
   });
 
-  it('changes the password without re-encrypting the data', async () => {
-    const { header, dek } = await createVault(password);
-    const text = await encryptEnvelope(sampleDB(), dek, header);
-    const envelope = parseEnvelope(text)!;
-
-    await expect(changeVaultPassword(header, 'wrong password', 'new password 123')).rejects.toBeInstanceOf(WrongPasswordError);
-
-    const newHeader = await changeVaultPassword(header, password, 'new password 123');
-    await expect(unlockVault(newHeader, password)).rejects.toBeInstanceOf(WrongPasswordError);
-
-    const unlocked = await unlockVault(newHeader, 'new password 123');
-    expect(await decryptEnvelope(envelope, unlocked)).toEqual(sampleDB());
+  it('rejects malformed keys', async () => {
+    await expect(importDataKey(btoa('short'))).rejects.toThrow();
   });
 
-  it('encrypts local cache with a v2 prefix', async () => {
-    const { dek } = await createVault(password);
-    const enc = await encryptLocal('{"state":{}}', dek);
-    expect(isLocalV2(enc)).toBe(true);
-    expect(await decryptLocal(enc, dek)).toBe('{"state":{}}');
+  it('encrypts the local cache with a version prefix', async () => {
+    const key = await importDataKey(generateRawKey());
+    const enc = await encryptLocal('{"state":{}}', key);
+    expect(isLocalEncrypted(enc)).toBe(true);
+    expect(await decryptLocal(enc, key)).toBe('{"state":{}}');
   });
 
   it('distinguishes envelopes from legacy content', () => {
@@ -117,6 +98,11 @@ describe('Legacy migration (driveFile.decryptLegacyDB)', () => {
   it('falls back to the old UID key', async () => {
     const legacy = await encryptDB(sampleDB(), 'google-uid-123');
     expect(await decryptLegacyDB(legacy, email, 'google-uid-123')).toEqual(sampleDB());
+  });
+
+  it('throws instead of returning empty data when nothing can decrypt it', async () => {
+    const legacy = await encryptDB(sampleDB(), 'someone-else@example.com');
+    await expect(decryptLegacyDB(legacy, email, 'google-uid-123')).rejects.toThrow();
   });
 
   it('treats an empty file as a new account', async () => {

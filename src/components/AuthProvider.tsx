@@ -5,7 +5,6 @@ import { useEffect } from "react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useDriveSync } from "@/hooks/useDriveSync";
 import { useVaultStore } from "@/store/useVaultStore";
-import VaultGate from "@/components/VaultGate";
 
 function SessionSync() {
   const { data: session, status } = useSession();
@@ -44,7 +43,6 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     <SessionProvider>
       <SessionSync />
       {children}
-      <VaultGate />
     </SessionProvider>
   );
 }

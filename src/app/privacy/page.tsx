@@ -164,7 +164,7 @@ export default function PrivacyPage() {
                         <div className="p-5 bg-slate-50 rounded-[1.8rem] border border-slate-100 space-y-2">
                            <Lock size={20} className="text-[#34DA4F]" />
                            <h4 className="font-black text-slate-800">傳輸與儲存加密</h4>
-                           <p className="text-xs leading-relaxed">使用 AES-256-GCM 高強度加密，金鑰由您自設的同步密碼於本機保護，同步密碼不會上傳，開發者與 Google 皆無法解讀內容。</p>
+                           <p className="text-xs leading-relaxed">使用 AES-256-GCM 高強度加密，每位使用者擁有專屬的隨機金鑰，存放於只有本程式能存取的 Google Drive 隱藏空間，開發者不經手任何資料與金鑰。</p>
                         </div>
                         <div className="p-5 bg-slate-50 rounded-[1.8rem] border border-slate-100 space-y-2">
                            <Globe size={20} className="text-[#34DA4F]" />
@@ -284,7 +284,7 @@ export default function PrivacyPage() {
                      <span className="w-1.5 h-1.5 bg-slate-300 rounded-full" />
                      2. Security Measures
                   </h4>
-                  <p>Implementing PDPA Article 27, all sensitive data is encrypted via AES-256-GCM locally. The data key is randomly generated on your device and protected by a sync password that never leaves it; neither the developer nor Google can access your data.</p>
+                  <p>Implementing PDPA Article 27, all sensitive data is encrypted via AES-256-GCM locally. Each user has a unique random key stored in a hidden Google Drive app folder that only this app can access; the developer never handles your data or keys.</p>
                </div>
 
                <div className="space-y-3 p-6 bg-white rounded-3xl border border-slate-100/50">
