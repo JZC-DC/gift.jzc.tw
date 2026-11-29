@@ -12,7 +12,8 @@ import {
   UserX, ShieldAlert, X
 } from "lucide-react";
 import { VERSION } from "@/constants/version";
-import { deleteDriveFile } from "@/lib/driveFile";
+import { resetCloudData } from "@/lib/resetSync";
+import { clearDeviceKeys } from "@/lib/keyStore";
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -72,6 +73,8 @@ export default function SettingsPage() {
   };
 
   const handleLogout = async () => {
+    // 登出時移除此裝置記住的資料金鑰
+    await clearDeviceKeys();
     await signOut({ callbackUrl: "/" });
   };
 
@@ -90,16 +93,8 @@ export default function SettingsPage() {
 
     setIsDeletingAccount(true);
     try {
-      // 1. 刪除雲端檔案
-      if (cloudFileIds.hidden) {
-        await deleteDriveFile(user.driveToken, cloudFileIds.hidden);
-      }
-      if (cloudFileIds.visible) {
-        await deleteDriveFile(user.driveToken, cloudFileIds.visible);
-      }
-
-      // 2. 清毀本地金鑰與資料
-      localStorage.clear(); 
+      // 1. 刪除雲端檔案 2. 清毀本地金鑰與資料
+      await resetCloudData(user.driveToken, cloudFileIds);
       setCards([]);
       
       // 3. 登出並返回首頁
@@ -120,14 +115,7 @@ export default function SettingsPage() {
 
     setIsResetting(true);
     try {
-      if (cloudFileIds.hidden) {
-        await deleteDriveFile(user.driveToken, cloudFileIds.hidden);
-      }
-      if (cloudFileIds.visible) {
-        await deleteDriveFile(user.driveToken, cloudFileIds.visible);
-      }
-
-      localStorage.clear(); 
+      await resetCloudData(user.driveToken, cloudFileIds);
       setCards([]);
       
       alert("✅ 雲端資料已清空。即將重新整理頁面...");
@@ -245,10 +233,11 @@ export default function SettingsPage() {
            <div className="flex items-start gap-2 bg-slate-50 p-4 rounded-2xl border border-slate-100">
               <ShieldCheck size={16} className="text-[#34DA4F] shrink-0 mt-0.5" />
               <p className="text-[10px] text-slate-400 font-bold leading-normal italic">
-                系統已自動鎖定您的 Google 帳號身分。如果您需要重新開始測試，請點選終端機圖示展開開發者重設選項。
+                雲端資料以您專屬的隨機金鑰加密，金鑰存放在只有本程式能存取的 Google Drive 隱藏空間。如果您需要重新開始，請點選終端機圖示展開重設選項。
               </p>
            </div>
         </section>
+
 
         {/* 商家管理 (v2.29.0 Lockdown) */}
         <section>
@@ -456,3 +445,4 @@ function DeleteAccountModal({
     </div>
   );
 }
+

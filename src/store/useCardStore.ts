@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import { encryptText, decryptText } from "@/lib/crypto";
+import { decryptText } from "@/lib/crypto";
+import { encryptLocal, decryptLocal, isLocalEncrypted } from "@/lib/vault";
+import { useVaultStore } from "./useVaultStore";
 import { useAuthStore } from "./useAuthStore";
 
 export type CardStatus = "Active" | "Trashed" | "Empty";
@@ -22,7 +24,7 @@ interface CardStore {
   cards: Card[];
   isInitialized: boolean;
   customMerchants: string[];
-  cloudFileIds: { visible: string | null; hidden: string | null };
+  cloudFileIds: { visible: string | null; hidden: string | null; key: string | null };
   
   // v2.12.0 極速閃電佇列
   syncQueue: string[];
@@ -41,7 +43,7 @@ interface CardStore {
   setGlobalSyncing: (isSyncing: boolean) => void;
   removeFromQueue: (ids: string[]) => void;
   finishInitialization: () => void;
-  setCloudFileIds: (ids: { visible: string | null; hidden: string | null }) => void;
+  setCloudFileIds: (ids: { visible: string | null; hidden: string | null; key: string | null }) => void;
   addSyncLog: (msg: string) => void;
 }
 
@@ -53,7 +55,7 @@ export const useCardStore = create<CardStore>()(
       customMerchants: [],
       syncQueue: [],
       isGlobalSyncing: false,
-      cloudFileIds: { visible: null, hidden: null },
+      cloudFileIds: { visible: null, hidden: null, key: null },
       syncLogs: [],
 
       addSyncLog: (msg) => {
@@ -135,10 +137,17 @@ export const useCardStore = create<CardStore>()(
         getItem: async (name) => {
           const value = localStorage.getItem(name);
           if (!value) return null;
-          if (!value.includes(".")) return value;
-          const uid = useAuthStore.getState().user?.uid;
-          if (!uid) return null;
           try {
+            // v2.35.0 新格式：需先取得資料金鑰
+            if (isLocalEncrypted(value)) {
+              const dek = useVaultStore.getState().dek;
+              if (!dek) return null;
+              return await decryptLocal(value, dek);
+            }
+            // 舊版格式：僅供遷移讀取，下次寫入時會改以保險箱金鑰加密
+            if (!value.includes(".")) return value;
+            const uid = useAuthStore.getState().user?.uid;
+            if (!uid) return null;
             return await decryptText(value, uid);
           } catch (e) {
             console.error("[Storage] 本地解密失敗:", e);
@@ -146,11 +155,11 @@ export const useCardStore = create<CardStore>()(
           }
         },
         setItem: async (name, value) => {
-          const uid = useAuthStore.getState().user?.uid;
-          if (!uid) return;
+          // 取得金鑰前不寫入，避免以弱金鑰存放
+          const dek = useVaultStore.getState().dek;
+          if (!dek) return;
           try {
-            const encrypted = await encryptText(value, uid);
-            localStorage.setItem(name, encrypted);
+            localStorage.setItem(name, await encryptLocal(value, dek));
           } catch (e) {
             console.error("[Storage] 本地加密失敗:", e);
           }

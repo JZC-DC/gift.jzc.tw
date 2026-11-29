@@ -1,7 +1,8 @@
-import { encryptDB, decryptDB } from "./crypto";
+import { decryptDB } from "./crypto";
 
 export const VISIBLE_FILENAME = "zj-card-sync.json";
-export const PRIVATE_FILENAME = "zj-card-private-sync.json"; 
+export const PRIVATE_FILENAME = "zj-card-private-sync.json";
+export const KEY_FILENAME = "zj-card-key.json";
 
 const DRIVE_API = "https://www.googleapis.com/drive/v3";
 const UPLOAD_API = "https://www.googleapis.com/upload/drive/v3";
@@ -27,7 +28,7 @@ export interface DriveDB {
   customMerchants: string[];
 }
 
-const emptyDB = (): DriveDB => ({
+export const emptyDB = (): DriveDB => ({
   version: 1,
   lastModified: Date.now(),
   cards: [],
@@ -48,126 +49,176 @@ export async function deleteDriveFile(token: string, fileId: string): Promise<vo
 }
 
 /**
- * 搜尋或建立資料檔案 (v2.23.0 統一使用 Email)
+ * 在指定空間搜尋檔案，回傳依 orderBy 排序的檔案 ID。
  */
-export async function getOrCreateDriveFile(
-  token: string, 
-  keySeed: string,
-  space: 'drive' | 'appDataFolder' = 'drive',
-  logFn?: (msg: string) => void
-): Promise<string> {
-  const fileName = space === 'drive' ? VISIBLE_FILENAME : PRIVATE_FILENAME;
+async function listFiles(token: string, fileName: string, space: 'drive' | 'appDataFolder', orderBy = 'createdTime'): Promise<string[]> {
   const q = `name='${fileName}' and trashed=false`;
-  
-  logFn?.(`🔍 搜尋雲端同步檔: ${fileName}...`);
-
   const res = await fetch(
-    `${DRIVE_API}/files?q=${encodeURIComponent(q)}&fields=files(id,modifiedTime)&spaces=${space}&t=${Date.now()}`,
+    `${DRIVE_API}/files?q=${encodeURIComponent(q)}&fields=files(id,createdTime)&orderBy=${encodeURIComponent(orderBy)}&spaces=${space}&t=${Date.now()}`,
     { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }
   );
   if (!res.ok) throw new Error(`Search failed in ${space}`);
-  
   const data = await res.json();
+  return (data.files || []).map((f: { id: string }) => f.id);
+}
 
-  if (data.files && data.files.length > 0) {
-    const sorted = data.files.sort((a: any, b: any) => 
-      new Date(b.modifiedTime).getTime() - new Date(a.modifiedTime).getTime()
-    );
-    logFn?.(`✅ 已備妥雲端存取。`);
-    return sorted[0].id;
-  }
-
-  logFn?.(`🆕 建立新同步檔...`);
-  const encrypted = await encryptDB(emptyDB(), keySeed);
-  const metadata: any = { 
-    name: fileName, 
-    mimeType: "text/plain",
-    parents: [space === 'drive' ? 'root' : 'appDataFolder']
+async function createFile(token: string, fileName: string, space: 'drive' | 'appDataFolder', body: string, mimeType = "text/plain"): Promise<string> {
+  const metadata = {
+    name: fileName,
+    mimeType,
+    parents: [space === 'drive' ? 'root' : 'appDataFolder'],
   };
-
   const form = new FormData();
   form.append("metadata", new Blob([JSON.stringify(metadata)], { type: "application/json" }));
-  form.append("file", new Blob([encrypted], { type: "text/plain" }));
+  form.append("file", new Blob([body], { type: mimeType }));
 
-  const createRes = await fetch(`${UPLOAD_API}/files?uploadType=multipart&fields=id`, {
+  const res = await fetch(`${UPLOAD_API}/files?uploadType=multipart&fields=id`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}` },
     body: form,
   });
-  if (!createRes.ok) throw new Error(`Create failed`);
-  const created = await createRes.json();
-  logFn?.(`✨ 雲端存取初始化完成。`);
+  if (!res.ok) throw new Error(`Create failed`);
+  const created = await res.json();
   return created.id;
 }
 
 /**
- * 讀取並解密 (v2.23.0 階層：Email 優先 -> UID 備索)
+ * 尋找舊版存放在 Drive 根目錄的同步檔 (v2.35.0 起不再寫入，只用於遷移與清除)。
  */
-export async function readDriveDB(
+export async function findVisibleDriveFile(token: string): Promise<string | null> {
+  const ids = await listFiles(token, VISIBLE_FILENAME, 'drive', 'modifiedTime desc');
+  return ids[0] ?? null;
+}
+
+/**
+ * 搜尋或建立隱藏資料夾中的資料檔。新檔案以空白內容建立。
+ */
+export async function getOrCreateDataFile(token: string, logFn?: (msg: string) => void): Promise<string> {
+  logFn?.(`🔍 搜尋雲端同步檔...`);
+  const ids = await listFiles(token, PRIVATE_FILENAME, 'appDataFolder', 'modifiedTime desc');
+  if (ids.length > 0) {
+    logFn?.(`✅ 已備妥雲端存取。`);
+    // 沿用舊版行為：取最近修改的檔案
+    return ids[0];
+  }
+  logFn?.(`🆕 建立新同步檔...`);
+  const id = await createFile(token, PRIVATE_FILENAME, 'appDataFolder', "");
+  logFn?.(`✨ 雲端存取初始化完成。`);
+  return id;
+}
+
+/**
+ * 取得或建立隱藏資料夾中的金鑰檔。
+ * 若多台裝置同時首次建立，一律採用最早建立的那一把，並刪除自己多建的檔案。
+ */
+export async function getOrCreateKeyFile(
   token: string,
-  fileId: string,
-  email: string,
-  logFn?: (msg: string) => void,
-  legacyUid?: string
-): Promise<{ db: DriveDB, keyMigrated: boolean }> {
+  generateRawKey: () => string,
+  logFn?: (msg: string) => void
+): Promise<{ fileId: string; rawKey: string }> {
+  const readKey = async (fileId: string) => {
+    const text = await readDriveText(token, fileId);
+    const obj = JSON.parse(text);
+    if (typeof obj?.key !== "string") throw new Error("金鑰檔格式錯誤");
+    return obj.key as string;
+  };
+
+  let ids = await listFiles(token, KEY_FILENAME, 'appDataFolder');
+  if (ids.length > 0) {
+    return { fileId: ids[0], rawKey: await readKey(ids[0]) };
+  }
+
+  logFn?.(`🔐 產生新的加密金鑰...`);
+  const rawKey = generateRawKey();
+  const body = JSON.stringify({ v: 1, alg: "AES-256-GCM", key: rawKey, createdAt: Date.now() });
+  const myId = await createFile(token, KEY_FILENAME, 'appDataFolder', body, "application/json");
+
+  ids = await listFiles(token, KEY_FILENAME, 'appDataFolder');
+  if (ids.length > 0 && ids[0] !== myId) {
+    await deleteDriveFile(token, myId).catch(() => {});
+    return { fileId: ids[0], rawKey: await readKey(ids[0]) };
+  }
+  return { fileId: myId, rawKey };
+}
+
+/**
+ * 讀取雲端檔案原始內容
+ */
+export async function readDriveText(token: string, fileId: string, logFn?: (msg: string) => void): Promise<string> {
   logFn?.(`📡 抓取數據中...`);
   const res = await fetch(`${DRIVE_API}/files/${fileId}?alt=media&t=${Date.now()}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
   });
   if (!res.ok) throw new Error(`Read failed: ${res.status}`);
-
-  const ciphertext = await res.text();
-  
-  // 1. 直接解析明文 (如有)
-  if (ciphertext.trimStart().startsWith("{")) {
-    return { db: JSON.parse(ciphertext) as DriveDB, keyMigrated: true };
-  }
-
-  // 2. 優先使用 Email 解密 (v2.23.0 標準)
-  try {
-    const decrypted = await decryptDB(ciphertext, email);
-    logFn?.(`✅ 解析成功 (採用帳號本機金鑰)。`);
-    return { db: decrypted, keyMigrated: false };
-  } catch (e) {
-    // 3. Fallback: 使用舊版 UID 解密
-    if (legacyUid) {
-       try {
-         const decryptedLegacy = await decryptDB(ciphertext, legacyUid);
-         logFn?.(`🩹 已透過舊版金鑰找回資料，啟動自動格式更新...`);
-         return { db: decryptedLegacy, keyMigrated: true };
-       } catch (fe) {
-         logFn?.(`🔥 無法解析資料。請確認帳號是否一致。`);
-         throw fe;
-       }
-    } else {
-       throw e;
-    }
-  }
+  return res.text();
 }
 
 /**
- * 寫入資料
+ * 寫入雲端檔案原始內容
  */
-export async function writeDriveDB(
-  token: string,
-  fileId: string,
-  db: DriveDB,
-  keySeed: string,
-  logFn?: (msg: string) => void
-): Promise<void> {
+export async function writeDriveText(token: string, fileId: string, body: string, logFn?: (msg: string) => void): Promise<void> {
   logFn?.(`🚀 同步至雲端...`);
-  const encrypted = await encryptDB({ ...db, lastModified: Date.now() }, keySeed);
   const res = await fetch(`${UPLOAD_API}/files/${fileId}?uploadType=media`, {
     method: "PATCH",
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "text/plain",
     },
-    body: encrypted,
+    body,
   });
   if (!res.ok) throw new Error(`Write failed`);
   logFn?.(`✅ 同步成功。`);
+}
+
+/**
+ * 解析舊版 (v1) 資料：明文 JSON、Email 金鑰或更早期的 UID 金鑰。
+ * 僅用於一次性遷移至 Vault v2。
+ */
+export async function decryptLegacyDB(text: string, email: string, legacyUid?: string): Promise<DriveDB> {
+  const trimmed = text.trim();
+  if (trimmed === "") return emptyDB();
+  if (trimmed.startsWith("{")) {
+    const parsed = JSON.parse(trimmed);
+    if (!Array.isArray(parsed?.cards)) throw new Error("無法辨識的資料格式");
+    return parsed as DriveDB;
+  }
+
+  try {
+    return await decryptDB(trimmed, email);
+  } catch (e) {
+    if (legacyUid && legacyUid !== email) {
+      return await decryptDB(trimmed, legacyUid);
+    }
+    throw e;
+  }
+}
+
+/**
+ * 刪除雲端檔案的歷史版本，只保留目前版本。
+ * 遷移後舊版本仍以弱金鑰加密，因此一併移除 (盡力而為，失敗不影響同步)。
+ */
+export async function deleteOldRevisions(token: string, fileId: string, logFn?: (msg: string) => void): Promise<void> {
+  try {
+    const res = await fetch(`${DRIVE_API}/files/${fileId}/revisions?fields=revisions(id)&pageSize=200`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const revisions: { id: string }[] = data.revisions || [];
+    // 最後一筆為目前版本，無法也不應刪除
+    const old = revisions.slice(0, -1);
+    for (const rev of old) {
+      await fetch(`${DRIVE_API}/files/${fileId}/revisions/${rev.id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    }
+    if (old.length > 0) logFn?.(`🧹 已清除 ${old.length} 個舊版加密備份。`);
+  } catch {
+    // 忽略
+  }
 }
 
 export function cleanupTrash(db: DriveDB): { db: DriveDB; changed: boolean } {
