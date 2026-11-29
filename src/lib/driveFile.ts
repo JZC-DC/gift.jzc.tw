@@ -57,29 +57,66 @@ async function listFiles(token: string, fileName: string, space: 'drive' | 'appD
     `${DRIVE_API}/files?q=${encodeURIComponent(q)}&fields=files(id,createdTime)&orderBy=${encodeURIComponent(orderBy)}&spaces=${space}&t=${Date.now()}`,
     { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }
   );
-  if (!res.ok) throw new Error(`Search failed in ${space}`);
+  if (!res.ok) throw new Error(`Search failed in ${space}: ${await describeError(res)}`);
   const data = await res.json();
   return (data.files || []).map((f: { id: string }) => f.id);
 }
 
+/** 將 Google API 錯誤整理成可讀訊息 (狀態碼 + 原因)，方便從同步日誌判斷問題。 */
+async function describeError(res: Response): Promise<string> {
+  try {
+    const data = await res.json();
+    const reason = data?.error?.errors?.[0]?.reason || data?.error?.status || "";
+    const message = data?.error?.message || "";
+    return [res.status, reason, message].filter(Boolean).join(" ");
+  } catch {
+    return String(res.status);
+  }
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * 建立檔案：先建立 metadata，再以 media 上傳內容 (與一般寫入同一條路徑)。
+ * 遇到暫時性錯誤 (速率限制、伺服器錯誤) 會重試。
+ */
 async function createFile(token: string, fileName: string, space: 'drive' | 'appDataFolder', body: string, mimeType = "text/plain"): Promise<string> {
   const metadata = {
     name: fileName,
     mimeType,
     parents: [space === 'drive' ? 'root' : 'appDataFolder'],
   };
-  const form = new FormData();
-  form.append("metadata", new Blob([JSON.stringify(metadata)], { type: "application/json" }));
-  form.append("file", new Blob([body], { type: mimeType }));
 
-  const res = await fetch(`${UPLOAD_API}/files?uploadType=multipart&fields=id`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
-    body: form,
-  });
-  if (!res.ok) throw new Error(`Create failed`);
-  const created = await res.json();
-  return created.id;
+  let lastError = "";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt > 0) await sleep(800 * attempt);
+    const res = await fetch(`${DRIVE_API}/files?fields=id`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json; charset=UTF-8" },
+      body: JSON.stringify(metadata),
+    });
+    if (!res.ok) {
+      lastError = await describeError(res);
+      const retryable = res.status === 429 || res.status >= 500 || /rateLimit/i.test(lastError);
+      if (!retryable) break;
+      continue;
+    }
+    const created = await res.json();
+    if (body !== "") {
+      const up = await fetch(`${UPLOAD_API}/files/${created.id}?uploadType=media`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": mimeType },
+        body,
+      });
+      if (!up.ok) {
+        const detail = await describeError(up);
+        await deleteDriveFile(token, created.id).catch(() => {});
+        throw new Error(`Create failed (upload): ${detail}`);
+      }
+    }
+    return created.id;
+  }
+  throw new Error(`Create failed: ${lastError}`);
 }
 
 /**
@@ -190,7 +227,7 @@ export async function readDriveText(token: string, fileId: string, logFn?: (msg:
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`Read failed: ${res.status}`);
+  if (!res.ok) throw new Error(`Read failed: ${await describeError(res)}`);
   return res.text();
 }
 
@@ -207,7 +244,7 @@ export async function writeDriveText(token: string, fileId: string, body: string
     },
     body,
   });
-  if (!res.ok) throw new Error(`Write failed`);
+  if (!res.ok) throw new Error(`Write failed: ${await describeError(res)}`);
   logFn?.(`✅ 同步成功。`);
 }
 
