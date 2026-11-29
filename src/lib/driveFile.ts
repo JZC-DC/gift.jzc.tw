@@ -142,6 +142,46 @@ export async function getOrCreateKeyFile(
 }
 
 /**
+ * 列出隱藏資料夾中所有金鑰檔 (最早建立的在前)。
+ * 正常只有一把；若多台裝置同時首次建立，可能出現多把，用於解密失敗時的救援。
+ */
+export async function listAllKeys(token: string): Promise<{ fileId: string; rawKey: string }[]> {
+  const ids = await listFiles(token, KEY_FILENAME, 'appDataFolder');
+  const keys: { fileId: string; rawKey: string }[] = [];
+  for (const id of ids) {
+    try {
+      const obj = JSON.parse(await readDriveText(token, id));
+      if (typeof obj?.key === "string") keys.push({ fileId: id, rawKey: obj.key });
+    } catch {
+      // 略過損壞的金鑰檔
+    }
+  }
+  return keys;
+}
+
+/**
+ * 列出檔案的歷史版本 (由舊到新)。
+ */
+export async function listRevisions(token: string, fileId: string): Promise<string[]> {
+  const res = await fetch(`${DRIVE_API}/files/${fileId}/revisions?fields=revisions(id)&pageSize=200`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (data.revisions || []).map((r: { id: string }) => r.id);
+}
+
+export async function readRevisionText(token: string, fileId: string, revisionId: string): Promise<string> {
+  const res = await fetch(`${DRIVE_API}/files/${fileId}/revisions/${revisionId}?alt=media&t=${Date.now()}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Read revision failed: ${res.status}`);
+  return res.text();
+}
+
+/**
  * 讀取雲端檔案原始內容
  */
 export async function readDriveText(token: string, fileId: string, logFn?: (msg: string) => void): Promise<string> {

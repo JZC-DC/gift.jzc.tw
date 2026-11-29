@@ -25,7 +25,11 @@ import {
   deleteOldRevisions,
   deleteDriveFile,
   cleanupTrash,
+  listAllKeys,
+  listRevisions,
+  readRevisionText,
   type DriveDB,
+  type DriveCard,
 } from "@/lib/driveFile";
 import {
   generateRawKey,
@@ -33,19 +37,69 @@ import {
   decryptEnvelope,
   encryptEnvelope,
   parseEnvelope,
+  type DataEnvelope,
 } from "@/lib/vault";
 import { loadDeviceKey, saveDeviceKey } from "@/lib/keyStore";
 import { mergeCards } from "@/lib/mergeCards";
 
 const MAX_BACKOFF_MS = 60_000;
 const LEGACY_CLEANUP_KEY = "zj-legacy-cleanup-pending";
+// 遷移後保留舊版檔案與歷史版本的天數，期間如有問題仍可從中救回資料
+const LEGACY_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 
-function readLegacyCleanupFlag(): boolean {
+/** 回傳待清除旗標的建立時間；沒有旗標回傳 null。 */
+function readLegacyCleanupFlag(): number | null {
   try {
-    return localStorage.getItem(LEGACY_CLEANUP_KEY) === "1";
+    const v = localStorage.getItem(LEGACY_CLEANUP_KEY);
+    if (!v) return null;
+    const ts = Number(v);
+    // 舊版旗標為 "1"：重新計算保留期
+    if (!Number.isFinite(ts) || ts < 1_000_000_000_000) {
+      localStorage.setItem(LEGACY_CLEANUP_KEY, String(Date.now()));
+      return Date.now();
+    }
+    return ts;
   } catch {
-    return false;
+    return null;
   }
+}
+
+function setLegacyCleanupFlag() {
+  try {
+    if (!localStorage.getItem(LEGACY_CLEANUP_KEY)) localStorage.setItem(LEGACY_CLEANUP_KEY, String(Date.now()));
+  } catch {}
+}
+
+/** 同一分頁內的初始化依序執行，避免同時建立多把金鑰。 */
+let initChain: Promise<void> = Promise.resolve();
+
+async function tryDecryptEnvelope(envelope: DataEnvelope, keys: CryptoKey[]): Promise<{ db: DriveDB; key: CryptoKey } | null> {
+  for (const key of keys) {
+    try {
+      return { db: await decryptEnvelope(envelope, key), key };
+    } catch {
+      // 試下一把
+    }
+  }
+  return null;
+}
+
+/** 以所有可能的金鑰 (新版金鑰、舊版 Email / UID 金鑰) 解開一段雲端內容。 */
+async function decryptAnyFormat(text: string, keys: CryptoKey[], email: string, uid?: string): Promise<DriveDB | null> {
+  const env = parseEnvelope(text);
+  if (env) return (await tryDecryptEnvelope(env, keys))?.db ?? null;
+  try {
+    return await decryptLegacyDB(text, email, uid);
+  } catch {
+    return null;
+  }
+}
+
+/** 以 id 合併多份卡片清單，後面的來源覆蓋前面的。 */
+function unionCards(...lists: DriveCard[][]): DriveCard[] {
+  const map = new Map<string, DriveCard>();
+  lists.forEach((list) => list.forEach((c) => map.set(c.id, c)));
+  return Array.from(map.values());
 }
 
 export function useDriveSync() {
@@ -142,10 +196,10 @@ export function useDriveSync() {
       setSyncStatus(true, null);
       const vault = useVaultStore.getState();
       if (vault.status !== "ready") vault.setStatus("checking");
+      const token = user.driveToken!;
+      let vid: string | null = null;
 
       try {
-        const token = user.driveToken!;
-
         // 0. 先用裝置記住的金鑰讀取本機快取，離線時也能顯示條碼
         const deviceKey = await loadDeviceKey(primaryEmail);
         if (deviceKey && useVaultStore.getState().status !== "ready") {
@@ -157,11 +211,12 @@ export function useDriveSync() {
         }
 
         // 1. 取得資料檔與金鑰 (皆在隱藏應用程式資料夾)
-        const [hid, keyFile, vid] = await Promise.all([
+        const [hid, keyFile, visibleId] = await Promise.all([
           getOrCreateDataFile(token, addSyncLog),
           getOrCreateKeyFile(token, generateRawKey, addSyncLog),
           findVisibleDriveFile(token).catch(() => null),
         ]);
+        vid = visibleId;
         if (cancelled) return;
 
         hiddenIdRef.current = hid;
@@ -174,20 +229,63 @@ export function useDriveSync() {
 
         let cloudDb: DriveDB;
         let migrated = false;
+        let needsWrite = false;
 
         if (envelope) {
-          // 解不開就丟出錯誤，絕不覆寫
-          cloudDb = await decryptEnvelope(envelope, dek);
-          addSyncLog(`✅ 解析成功。`);
+          const opened = await tryDecryptEnvelope(envelope, [dek]);
+          if (opened) {
+            cloudDb = opened.db;
+            addSyncLog(`✅ 解析成功。`);
+          } else {
+            // 救援：資料可能是用另一把金鑰加密 (多台裝置同時首次升級)，
+            // 或需要從根目錄舊檔 / 歷史版本找回。找不回來就丟出錯誤，絕不覆寫。
+            addSyncLog(`⚠️ 目前的金鑰解不開雲端資料，嘗試救回...`);
+            const others: CryptoKey[] = [];
+            for (const k of await listAllKeys(token)) {
+              if (k.fileId === keyFile.fileId) continue;
+              try { others.push(await importDataKey(k.rawKey)); } catch {}
+            }
+            const alt = await tryDecryptEnvelope(envelope, others);
+            if (alt) {
+              cloudDb = alt.db;
+              addSyncLog(`🩹 已用另一把金鑰解開資料，統一改用同一把金鑰。`);
+            } else {
+              const allKeys = [dek, ...others];
+              let rootCards: DriveCard[] = [];
+              if (vid) {
+                const rootDb = await decryptAnyFormat(await readDriveText(token, vid).catch(() => ""), allKeys, primaryEmail, legacyUid);
+                rootCards = rootDb?.cards ?? [];
+              }
+              let revisionDb: DriveDB | null = null;
+              const revisions = await listRevisions(token, hid);
+              for (const rev of revisions.reverse()) {
+                const text = await readRevisionText(token, hid, rev).catch(() => "");
+                if (!text.trim()) continue;
+                const db = await decryptAnyFormat(text, allKeys, primaryEmail, legacyUid);
+                if (db && db.cards.length > 0) { revisionDb = db; break; }
+              }
+              if (rootCards.length === 0 && !revisionDb) {
+                throw new Error("雲端資料無法解密，且找不到可救回的舊版資料。");
+              }
+              cloudDb = {
+                ...(revisionDb ?? { version: 1, lastModified: Date.now(), customMerchants: [] }),
+                cards: unionCards(rootCards, revisionDb?.cards ?? []),
+              } as DriveDB;
+              migrated = true;
+              addSyncLog(`🩹 已從舊版同步檔救回 ${cloudDb.cards.length} 張卡片。`);
+            }
+            needsWrite = true;
+          }
         } else {
           // 舊版資料：用舊金鑰解開後轉換為新格式
           cloudDb = await decryptLegacyDB(hiddenText, primaryEmail, legacyUid);
-          if (cloudDb.cards.length === 0 && vid) {
+          if (vid) {
             try {
               const visibleDb = await decryptLegacyDB(await readDriveText(token, vid), primaryEmail, legacyUid);
               if (visibleDb.cards.length > 0) {
-                addSyncLog(`🔄 發現舊資料，執行自動遷移。`);
-                cloudDb = visibleDb;
+                addSyncLog(`🔄 合併 Drive 根目錄的舊版同步檔。`);
+                // 舊版會同時寫入兩個檔案；以隱藏檔為準，補上只存在根目錄檔的卡片
+                cloudDb = { ...cloudDb, cards: unionCards(visibleDb.cards, cloudDb.cards) };
               }
             } catch {
               // 略過
@@ -201,9 +299,14 @@ export function useDriveSync() {
         // 3. 儲存金鑰並讀取本機快取
         await saveDeviceKey(primaryEmail, dek);
         const previousKey = useVaultStore.getState().dek;
+        const cardsBeforeKeySwitch = useCardStore.getState().cards;
         useVaultStore.getState().setReady(dek);
         if (previousKey !== dek) {
           await (useCardStore.persist as any).rehydrate();
+          // 本機快取若是用另一把金鑰加密而讀不出來，保留剛才已讀到的卡片
+          if (useCardStore.getState().cards.length === 0 && cardsBeforeKeySwitch.length > 0) {
+            setCards(cardsBeforeKeySwitch as any);
+          }
         }
 
         const { db: cleanedDb, changed } = cleanupTrash(cloudDb);
@@ -215,34 +318,54 @@ export function useDriveSync() {
           cleanedDb.customMerchants.forEach((m) => addCustomMerchant(m));
         }
 
-        // 4. 遷移或清理後寫回新格式
-        if (migrated || changed || hiddenText.trim() === "") {
+        // 4. 遷移、救援或清理後寫回新格式
+        if (migrated || needsWrite || changed || hiddenText.trim() === "") {
           const toWrite: DriveDB = { ...cleanedDb, cards: mergedCards.map(({ isSynced: _, ...c }) => c) };
           await writeDriveText(token, hid, await encryptEnvelope(toWrite, dek), addSyncLog);
+          setCards(mergedCards.map((c) => ({ ...c, isSynced: true })) as any);
           if (migrated) {
-            // 舊版檔案與歷史版本先保留作為安全網，下次成功啟動後才清除
-            try { localStorage.setItem(LEGACY_CLEANUP_KEY, "1"); } catch {}
-            setCards(mergedCards.map((c) => ({ ...c, isSynced: true })) as any);
+            // 舊版檔案與歷史版本先保留作為安全網，保留期過後才清除
+            setLegacyCleanupFlag();
             addSyncLog(`🔐 已升級為新版加密。`);
           }
-        } else if (readLegacyCleanupFlag()) {
-          // 5. 遷移後的下一次啟動：新格式已確認可正常讀取，清除以舊金鑰加密的資料
-          await deleteOldRevisions(token, hid, addSyncLog);
-          if (vid) {
-            await deleteDriveFile(token, vid).catch(() => {});
-            setCloudFileIds({ visible: null, hidden: hid, key: keyFile.fileId });
-            addSyncLog(`🧹 已移除 Drive 根目錄的舊版同步檔。`);
+        } else {
+          const flaggedAt = readLegacyCleanupFlag();
+          if (flaggedAt !== null && Date.now() - flaggedAt >= LEGACY_RETENTION_MS) {
+            // 5. 保留期已過且新格式可正常讀取：清除以舊金鑰加密的資料
+            await deleteOldRevisions(token, hid, addSyncLog);
+            if (vid) {
+              await deleteDriveFile(token, vid).catch(() => {});
+              setCloudFileIds({ visible: null, hidden: hid, key: keyFile.fileId });
+              addSyncLog(`🧹 已移除 Drive 根目錄的舊版同步檔。`);
+            }
+            try { localStorage.removeItem(LEGACY_CLEANUP_KEY); } catch {}
           }
-          try { localStorage.removeItem(LEGACY_CLEANUP_KEY); } catch {}
         }
 
         cloudReadyRef.current = true;
         setSyncStatus(false, Date.now());
+        setSyncError(false);
         addSyncLog(`🏁 ZJ Card ${VERSION} 同步已就緒。`);
         // 送出在連線完成前就排入佇列的變更
         setTimeout(() => processQueueRef.current(), 0);
       } catch (err: any) {
         addSyncLog(`🔥 初始化失敗: ${err.message || err}`);
+        // 至少把 Drive 根目錄舊版同步檔中的卡片顯示出來 (唯讀，不寫入雲端)
+        if (!cancelled) {
+          try {
+            const rootId = vid ?? (await findVisibleDriveFile(token));
+            if (rootId) {
+              const rootDb = await decryptLegacyDB(await readDriveText(token, rootId), primaryEmail, legacyUid);
+              if (rootDb.cards.length > 0 && !cancelled) {
+                const shown = mergeCards(rootDb.cards, useCardStore.getState().cards, true);
+                setCards(shown as any);
+                addSyncLog(`🛟 已顯示 Drive 根目錄舊版同步檔中的 ${rootDb.cards.length} 張卡片 (暫不同步)。`);
+              }
+            }
+          } catch {
+            // 略過
+          }
+        }
         setSyncStatus(false, null);
         setSyncError(true);
       } finally {
@@ -250,7 +373,8 @@ export function useDriveSync() {
       }
     };
 
-    init();
+    const run = initChain.then(init, init);
+    initChain = run.catch(() => {});
     return () => {
       cancelled = true;
     };

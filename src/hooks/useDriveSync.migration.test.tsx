@@ -18,16 +18,17 @@ import type { DriveDB, DriveCard } from '@/lib/driveFile';
 const EMAIL = 'legacy-user@example.com';
 const UID = 'google-sub-123';
 
-interface FakeFile { id: string; name: string; space: string; content: string; created: number; modified: number; revisions: string[] }
+interface FakeFile { id: string; name: string; space: string; content: string; created: number; modified: number; revisions: string[]; revContent: Map<string, string> }
 
 class FakeDrive {
   files = new Map<string, FakeFile>();
   seq = 0;
   writes = 0;
+  failKeyRead = false;
   add(name: string, space: string, content: string) {
     const id = `f${++this.seq}`;
     const t = this.seq;
-    this.files.set(id, { id, name, space, content, created: t, modified: t, revisions: [`r${t}`] });
+    this.files.set(id, { id, name, space, content, created: t, modified: t, revisions: [`r${t}`], revContent: new Map([[`r${t}`, content]]) });
     return id;
   }
   byName(name: string) {
@@ -61,12 +62,16 @@ class FakeDrive {
       f.content = String(init.body);
       f.modified = ++this.seq;
       f.revisions.push(`r${this.seq}`);
+      f.revContent.set(`r${this.seq}`, f.content);
       this.writes++;
       return json({});
     }
     m = /^\/drive\/v3\/files\/([^/]+)\/revisions$/.exec(path);
     if (m) return json({ revisions: this.files.get(m[1])!.revisions.map((id) => ({ id })) });
     m = /^\/drive\/v3\/files\/([^/]+)\/revisions\/([^/]+)$/.exec(path);
+    if (m && method === 'GET') {
+      return new Response(this.files.get(m[1])!.revContent.get(m[2]) ?? '', { status: 200 });
+    }
     if (m && method === 'DELETE') {
       const f = this.files.get(m[1])!;
       f.revisions = f.revisions.filter((r) => r !== m![2]);
@@ -80,6 +85,7 @@ class FakeDrive {
     if (m && method === 'GET') {
       const f = this.files.get(m[1]);
       if (!f) return new Response('not found', { status: 404 });
+      if (this.failKeyRead && f.name === 'zj-card-key.json') return new Response('boom', { status: 500 });
       return new Response(f.content, { status: 200 });
     }
     throw new Error(`Unhandled ${method} ${url}`);
@@ -174,7 +180,13 @@ describe('useDriveSync migration to random key (v3)', () => {
     // 本機快取已改用新格式加密
     expect(localStorage.getItem('sgcm-cards-v1')?.startsWith('v3.')).toBe(true);
 
-    // 第二次啟動：清除舊資料，卡片仍完整
+    // 保留期內再次啟動：舊資料仍保留
+    useCardStore.setState({ isInitialized: false });
+    await runSession();
+    expect(drive.byName('zj-card-sync.json')).toHaveLength(1);
+
+    // 保留期過後啟動：清除舊資料，卡片仍完整
+    localStorage.setItem('zj-legacy-cleanup-pending', String(Date.now() - 8 * 24 * 60 * 60 * 1000));
     useCardStore.setState({ isInitialized: false });
     await runSession();
     expect(useAuthStore.getState().syncError).toBe(false);
@@ -258,5 +270,73 @@ describe('useDriveSync migration to random key (v3)', () => {
     root = null;
 
     expect((await readV3(drive)).cards.map((c) => c.id).sort()).toEqual(['1', '2']);
+  });
+  it('recovers when the data was encrypted with a second key file (two devices upgraded at once)', async () => {
+    const { encryptEnvelope, generateRawKey } = await import('@/lib/vault');
+    const k1 = generateRawKey();
+    const k2 = generateRawKey();
+    drive.add('zj-card-key.json', 'appDataFolder', JSON.stringify({ v: 1, key: k1 }));
+    drive.add('zj-card-key.json', 'appDataFolder', JSON.stringify({ v: 1, key: k2 }));
+    drive.add('zj-card-private-sync.json', 'appDataFolder', await encryptEnvelope(legacyDB([card('1', 100), card('2', 200)]), await importDataKey(k2)));
+
+    await runSession();
+
+    expect(useAuthStore.getState().syncError).toBe(false);
+    expect(useCardStore.getState().cards.map((c) => c.id).sort()).toEqual(['1', '2']);
+    // 已改用最早的金鑰重新加密
+    expect((await readV3(drive)).cards).toHaveLength(2);
+  });
+
+  it('recovers cards from the root file when the new-format data cannot be decrypted', async () => {
+    const { encryptEnvelope, generateRawKey } = await import('@/lib/vault');
+    drive.add('zj-card-key.json', 'appDataFolder', JSON.stringify({ v: 1, key: generateRawKey() }));
+    const lostKey = await importDataKey(generateRawKey());
+    drive.add('zj-card-private-sync.json', 'appDataFolder', await encryptEnvelope(legacyDB([]), lostKey));
+    drive.add('zj-card-sync.json', 'drive', await encryptDB(legacyDB([card('1', 100), card('3', 300)]), EMAIL));
+
+    await runSession();
+
+    expect(useAuthStore.getState().syncError).toBe(false);
+    expect(useCardStore.getState().cards.map((c) => c.id).sort()).toEqual(['1', '3']);
+    expect((await readV3(drive)).cards.map((c) => c.id).sort()).toEqual(['1', '3']);
+    // 根目錄舊檔仍保留
+    expect(drive.byName('zj-card-sync.json')).toHaveLength(1);
+  });
+
+  it('recovers cards from an older revision of the hidden file', async () => {
+    const { encryptEnvelope, generateRawKey } = await import('@/lib/vault');
+    drive.add('zj-card-key.json', 'appDataFolder', JSON.stringify({ v: 1, key: generateRawKey() }));
+    const id = drive.add('zj-card-private-sync.json', 'appDataFolder', await encryptDB(legacyDB([card('8', 80)]), EMAIL));
+    // 之後被一把已遺失的金鑰覆寫
+    const f = drive.files.get(id)!;
+    f.content = await encryptEnvelope(legacyDB([]), await importDataKey(generateRawKey()));
+    f.revisions.push('r99');
+    f.revContent.set('r99', f.content);
+
+    await runSession();
+
+    expect(useAuthStore.getState().syncError).toBe(false);
+    expect(useCardStore.getState().cards.map((c) => c.id)).toEqual(['8']);
+  });
+
+  it('merges cards that only exist in the root file during migration', async () => {
+    drive.add('zj-card-private-sync.json', 'appDataFolder', await encryptDB(legacyDB([card('1', 100)]), EMAIL));
+    drive.add('zj-card-sync.json', 'drive', await encryptDB(legacyDB([card('1', 100), card('2', 200)]), EMAIL));
+
+    await runSession();
+
+    expect((await readV3(drive)).cards.map((c) => c.id).sort()).toEqual(['1', '2']);
+  });
+
+  it('still shows the root file cards when the hidden folder cannot be reached', async () => {
+    drive.add('zj-card-key.json', 'appDataFolder', JSON.stringify({ v: 1, key: 'x' }));
+    drive.add('zj-card-sync.json', 'drive', await encryptDB(legacyDB([card('5', 500)]), EMAIL));
+    drive.failKeyRead = true;
+
+    await runSession();
+
+    expect(useAuthStore.getState().syncError).toBe(true);
+    expect(useCardStore.getState().cards.map((c) => c.id)).toEqual(['5']);
+    expect(drive.writes).toBe(0);
   });
 });
