@@ -80,7 +80,8 @@ const GiftCard = memo(({ card, onDelete, onUpdateAmount }: GiftCardProps) => {
                   if (e.key === "Enter") e.currentTarget.blur();
                   if (e.key === "Escape") setIsEditing(false);
                 }}
-                className="w-32 text-4xl font-black text-slate-900 tracking-tighter text-center bg-transparent outline-none border-b-2 border-[#34DA4F]"
+                style={{ width: `${Math.max(draft.length, 1) + 0.5}ch` }}
+                className="text-4xl font-black text-slate-900 tracking-tighter text-center bg-transparent outline-none border-b-2 border-[#34DA4F]"
               />
             ) : (
               <button
