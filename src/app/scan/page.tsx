@@ -9,7 +9,7 @@ import { ScanLine, ChevronLeft, Layers, Minus, Plus, Lock } from "lucide-react";
 import { SCANNER_PROFILES } from "@/constants/scannerProfiles";
 import { normalizeMerchant } from "@/constants/merchants";
 
-const QUICK_AMOUNTS = [100, 200, 500, 1000];
+const QUICK_AMOUNTS = [35, 50, 100, 200];
 
 export default function ScanPage() {
   const router = useRouter();
