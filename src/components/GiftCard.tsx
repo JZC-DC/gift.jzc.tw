@@ -1,4 +1,6 @@
-import { useState, memo } from "react";
+import { useState, useRef, useEffect, memo } from "react";
+import { parseBalance } from "@/lib/cardSummary";
+import { merchantLabel } from "@/constants/merchants";
 import Barcode from "react-barcode";
 import { Maximize2, X } from "lucide-react";
 
@@ -11,10 +13,36 @@ interface GiftCardProps {
     secondaryBarcode?: string | null;
   };
   onDelete: (id: string) => void;
+  onUpdateAmount: (id: string, amount: number) => void;
 }
 
-const GiftCard = memo(({ card, onDelete }: GiftCardProps) => {
+const GiftCard = memo(({ card, onDelete, onUpdateAmount }: GiftCardProps) => {
   const [isFull, setIsFull] = useState(false);
+  // v2.36.0 點金額直接改餘額
+  const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (isEditing) inputRef.current?.select();
+  }, [isEditing]);
+
+  const startEdit = () => {
+    setDraft(String(card.amount));
+    setIsEditing(true);
+  };
+
+  const commitEdit = () => {
+    if (!isEditing) return;
+    setIsEditing(false);
+    const next = parseBalance(draft);
+    if (next === null || next === card.amount) return;
+    if (next === 0) {
+      if (confirm("餘額已用完，要把這張卡片移到垃圾桶嗎？")) onDelete(card.id);
+      return;
+    }
+    onUpdateAmount(card.id, next);
+  };
 
   return (
     <>
@@ -35,12 +63,35 @@ const GiftCard = memo(({ card, onDelete }: GiftCardProps) => {
 
         {/* 商家與面額 */}
         <div className="w-full text-center space-y-1 mb-5 relative z-10">
-          <h3 className="text-xs font-black text-slate-300 tracking-[0.2em] uppercase">{card.merchant}</h3>
-          <div className="flex items-center justify-center gap-0.5">
+          <h3 className="text-xs font-black text-slate-300 tracking-[0.2em] uppercase">{merchantLabel(card.merchant)}</h3>
+          <div className="flex items-center justify-center gap-0.5 h-10">
             <span className="text-lg font-black text-[#34DA4F]">$</span>
-            <h2 className="text-4xl font-black text-slate-900 tracking-tighter">
-              {card.amount}
-            </h2>
+            {isEditing ? (
+              <input
+                ref={inputRef}
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                aria-label="更新餘額"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value.replace(/[^\d]/g, ""))}
+                onBlur={commitEdit}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.currentTarget.blur();
+                  if (e.key === "Escape") setIsEditing(false);
+                }}
+                style={{ width: `${Math.max(draft.length, 1) + 0.5}ch` }}
+                className="text-4xl font-black text-slate-900 tracking-tighter text-center bg-transparent outline-none border-b-2 border-[#34DA4F]"
+              />
+            ) : (
+              <button
+                onClick={startEdit}
+                aria-label="點擊更新餘額"
+                className="text-4xl font-black text-slate-900 tracking-tighter active:scale-95 transition-all"
+              >
+                {card.amount}
+              </button>
+            )}
           </div>
         </div>
 
@@ -107,7 +158,7 @@ const GiftCard = memo(({ card, onDelete }: GiftCardProps) => {
            
            <div className="w-full max-w-md text-center space-y-2 mb-12">
               <p className="text-[#34DA4F] font-black tracking-[0.5em] uppercase text-xs">Full Screen Scan</p>
-              <h2 className="text-4xl font-black text-slate-900">{card.merchant}</h2>
+              <h2 className="text-4xl font-black text-slate-900">{merchantLabel(card.merchant)}</h2>
               <p className="text-2xl font-black text-slate-400">${card.amount}</p>
            </div>
            

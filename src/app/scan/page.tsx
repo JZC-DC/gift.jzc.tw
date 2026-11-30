@@ -7,6 +7,9 @@ import ScannerOverlay from "@/components/ScannerOverlay";
 import { useCardStore } from "@/store/useCardStore";
 import { ScanLine, ChevronLeft, Layers, Minus, Plus, Lock } from "lucide-react";
 import { SCANNER_PROFILES } from "@/constants/scannerProfiles";
+import { normalizeMerchant } from "@/constants/merchants";
+
+const QUICK_AMOUNTS = [35, 50, 100, 200];
 
 export default function ScanPage() {
   const router = useRouter();
@@ -100,7 +103,7 @@ export default function ScanPage() {
       if (!data.primary) return;
       
       const rawMerchant = isCustomMode && !merchant.trim() ? "未命名商家" : merchant;
-      const cleanMerchant = rawMerchant.trim().replace(/[<>]/g, "").substring(0, 20);
+      const cleanMerchant = normalizeMerchant(rawMerchant.trim().replace(/[<>]/g, "").substring(0, 20));
 
       const generateId = () => {
         if (typeof window !== "undefined" && window.crypto?.randomUUID) {
@@ -212,9 +215,21 @@ export default function ScanPage() {
                       type="number" 
                       placeholder="500" 
                       value={amount}
-                      onChange={(e) => setAmount(Number(e.target.value))}
+                      onChange={(e) => setAmount(e.target.value === "" ? "" : Number(e.target.value))}
                       className="w-full bg-white border-2 border-slate-100 rounded-[2rem] pl-12 pr-6 py-6 text-5xl font-black text-slate-900 outline-none focus:border-[#34DA4F] transition-all shadow-sm placeholder:text-slate-50"
                     />
+                 </div>
+                 {/* v2.36.0 面額快選 */}
+                 <div className="flex gap-2">
+                   {QUICK_AMOUNTS.map((v) => (
+                     <button
+                       key={v}
+                       onClick={() => setAmount(v)}
+                       className={`flex-1 py-2.5 rounded-full text-xs font-black transition-all active:scale-95 border ${amount === v ? 'bg-slate-900 text-[#34DA4F] border-slate-900' : 'bg-white text-slate-400 border-slate-100'}`}
+                     >
+                       {v}
+                     </button>
+                   ))}
                  </div>
               </div>
 
