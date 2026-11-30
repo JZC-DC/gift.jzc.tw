@@ -36,6 +36,7 @@ interface CardStore {
   addCard: (newCard: Card) => boolean;
   setCards: (cards: Card[]) => void;
   moveToTrash: (id: string) => void;
+  updateAmount: (id: string, amount: number) => void;
   restoreFromTrash: (id: string) => void;
   deletePermanently: (id: string) => void;
   addCustomMerchant: (merchant: string) => void;
@@ -95,6 +96,16 @@ export const useCardStore = create<CardStore>()(
         set((state) => ({
           cards: state.cards.map(c => 
             c.id === id ? { ...c, deletedAt: Date.now(), status: "Trashed" as CardStatus, isSynced: false } : c
+          ),
+          syncQueue: Array.from(new Set([...state.syncQueue, id]))
+        }));
+      },
+
+      // v2.36.0 更新餘額
+      updateAmount: (id, amount) => {
+        set((state) => ({
+          cards: state.cards.map(c =>
+            c.id === id ? { ...c, amount, isSynced: false } : c
           ),
           syncQueue: Array.from(new Set([...state.syncQueue, id]))
         }));

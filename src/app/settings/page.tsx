@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeMerchant } from "@/constants/merchants";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useCardStore } from "@/store/useCardStore";
 import { useRouter } from "next/navigation";
@@ -49,7 +50,8 @@ export default function SettingsPage() {
     const stats: Record<string, number> = { "7-11": 0 };
     
     activeCards.forEach(card => {
-      stats[card.merchant] = (stats[card.merchant] || 0) + card.amount;
+      const m = normalizeMerchant(card.merchant);
+      stats[m] = (stats[m] || 0) + card.amount;
     });
 
     customMerchants.forEach(m => {

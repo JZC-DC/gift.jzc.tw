@@ -4,14 +4,18 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { useCardStore } from "@/store/useCardStore";
 import { VERSION } from "@/constants/version";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { ALL_MERCHANTS, activeMerchants, filterCards, summarize } from "@/lib/cardSummary";
+import { merchantLabel } from "@/constants/merchants";
+
+const FILTER_KEY = "sgcm-merchant-filter";
 import { ScanLine, CreditCard, Store, Settings } from "lucide-react";
 import GiftCard from "@/components/GiftCard";
 import Link from "next/link";
 
 export default function Dashboard() {
   const { user, loading, isSyncing, syncError } = useAuthStore();
-  const { cards, moveToTrash } = useCardStore();
+  const { cards, moveToTrash, updateAmount } = useCardStore();
   const router = useRouter();
 
   useEffect(() => {
@@ -20,11 +24,27 @@ export default function Dashboard() {
     }
   }, [user, loading, router]);
 
-  const filteredCards = useMemo(() => {
-    return cards
-      .filter((c) => c.deletedAt === null)
-      .sort((a, b) => a.amount - b.amount);
-  }, [cards]);
+  // v2.36.0 商家切換：只有一家商家時不顯示切換列
+  const [selected, setSelected] = useState(ALL_MERCHANTS);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(FILTER_KEY);
+      if (saved) setSelected(saved);
+    } catch {}
+  }, []);
+
+  const merchants = useMemo(() => activeMerchants(cards), [cards]);
+  const showSwitcher = merchants.length > 1;
+  // 已選的商家沒有卡片了 (或只剩一家) 就回到全部
+  const current = showSwitcher && merchants.includes(selected) ? selected : ALL_MERCHANTS;
+
+  const selectMerchant = (m: string) => {
+    setSelected(m);
+    try { localStorage.setItem(FILTER_KEY, m); } catch {}
+  };
+
+  const filteredCards = useMemo(() => filterCards(cards, current), [cards, current]);
+  const summary = useMemo(() => summarize(filteredCards), [filteredCards]);
 
   if (loading || !user) return <div className="h-[100dvh] bg-slate-50 flex flex-col items-center justify-center font-black tracking-widest text-slate-300 animate-pulse">系統加載中...</div>;
 
@@ -71,12 +91,31 @@ export default function Dashboard() {
           </div>
         ) : (
           <div className="w-full h-full flex flex-col justify-center">
+            <div className="flex flex-col items-center gap-3 mb-4 px-6">
+              {showSwitcher && (
+                <div className="flex gap-1 max-w-full overflow-x-auto scrollbar-hide bg-white/60 backdrop-blur-md p-1 rounded-full border border-slate-100">
+                  {[ALL_MERCHANTS, ...merchants].map((m) => (
+                    <button
+                      key={m}
+                      onClick={() => selectMerchant(m)}
+                      className={`shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-black transition-all active:scale-95 ${current === m ? 'bg-slate-900 text-[#34DA4F] shadow-sm' : 'text-slate-400'}`}
+                    >
+                      {m === ALL_MERCHANTS ? m : merchantLabel(m)}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <p className="text-[11px] font-black text-slate-400 tracking-wide tabular-nums">
+                {summary.count} 張 · <span className="text-slate-600">${summary.total.toLocaleString("en-US")}</span>
+              </p>
+            </div>
             <div className="flex gap-4 overflow-x-auto px-10 py-1 snap-x snap-mandatory scrollbar-hide">
               {filteredCards.map(card => (
                 <GiftCard 
                   key={card.id} 
                   card={card} 
                   onDelete={() => moveToTrash(card.id)}
+                  onUpdateAmount={updateAmount}
                 />
               ))}
               <div className="shrink-0 w-8 h-1" />
