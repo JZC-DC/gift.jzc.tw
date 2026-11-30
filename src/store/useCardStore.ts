@@ -48,6 +48,9 @@ interface CardStore {
   addSyncLog: (msg: string) => void;
 }
 
+// 本機快取寫入序號 (v2.36.1)
+let localWriteSeq = 0;
+
 export const useCardStore = create<CardStore>()(
   persist(
     (set, get) => ({
@@ -167,6 +170,9 @@ export const useCardStore = create<CardStore>()(
         },
         setItem: async (name, value) => {
           const dek = useVaultStore.getState().dek;
+          // 加密是非同步的：較早的寫入 (例如還沒有新金鑰時的舊格式) 可能比較晚的寫入更慢完成，
+          // 只讓最後一次寫入落地，避免舊資料或舊格式蓋掉新的
+          const seq = ++localWriteSeq;
           try {
             if (!dek) {
               // 尚未取得新金鑰 (例如雲端同步失敗)：沿用舊格式保存，避免新增的卡片遺失；
@@ -175,10 +181,16 @@ export const useCardStore = create<CardStore>()(
               if (existing && isLocalEncrypted(existing)) return;
               const uid = useAuthStore.getState().user?.uid;
               if (!uid) return;
-              localStorage.setItem(name, await encryptText(value, uid));
+              const legacy = await encryptText(value, uid);
+              if (seq !== localWriteSeq) return;
+              const latest = localStorage.getItem(name);
+              if (latest && isLocalEncrypted(latest)) return;
+              localStorage.setItem(name, legacy);
               return;
             }
-            localStorage.setItem(name, await encryptLocal(value, dek));
+            const encrypted = await encryptLocal(value, dek);
+            if (seq !== localWriteSeq) return;
+            localStorage.setItem(name, encrypted);
           } catch (e) {
             console.error("[Storage] 本地加密失敗:", e);
           }
