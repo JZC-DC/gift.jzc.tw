@@ -2,6 +2,10 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import { ScannerProfile } from "@/constants/scannerProfiles";
+import { orderByCardPosition } from "@/lib/barcodeOrder";
+
+// Quagga2 的結果沒有 confidence 欄位；沒有時視為可信，由各商家的格式驗證把關 (v2.37.1)
+const confidenceOf = (r: any): number => r?.codeResult?.confidence ?? 1;
 
 export type ScanState = "idle" | "scanning-a" | "scanning-b" | "success" | "error" | "duplicate" | "loading" | "cooldown";
 
@@ -87,7 +91,7 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
     if (isProcessing.current || !isMounted.current) return;
     if (currentScanState === "cooldown" || currentScanState === "success") return;
 
-    const results = Array.isArray(result) ? result : [result];
+    const results = (Array.isArray(result) ? result : [result]).filter((r: any) => r?.codeResult?.code);
     if (results.length === 0) return;
 
     const currentData = dataRef.current;
@@ -96,13 +100,29 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
 
     // v2.13.0 使用 Profile 進行動態識別
     for (const r of results) {
-      if (r.codeResult.confidence < 0.6) continue;
+      if (confidenceOf(r) < 0.6) continue;
       const text = r.codeResult.code as string;
       
       if (currentProfile.primaryValidator(text)) {
         foundPrimary = text;
       } else if (currentProfile.secondaryValidator(text, currentData.primary || "")) {
         foundSecondary = text;
+      }
+    }
+
+    // v2.37.1 卡號與密碼格式相同 (例如全家)：同一畫面有兩個不同的條碼時，依卡片方向決定哪個是卡號
+    if (!currentData.primary) {
+      const samePattern = results.filter((r: any) => confidenceOf(r) >= 0.6 && currentProfile.primaryValidator(r.codeResult.code));
+      const distinct = samePattern.filter((r: any, i: number) => samePattern.findIndex((o: any) => o.codeResult.code === r.codeResult.code) === i);
+      if (distinct.length === 2) {
+        const ordered = orderByCardPosition(
+          { ...distinct[0], direction: distinct[0].codeResult.direction },
+          { ...distinct[1], direction: distinct[1].codeResult.direction },
+        );
+        if (ordered && currentProfile.secondaryValidator(ordered[1].codeResult.code, ordered[0].codeResult.code)) {
+          foundPrimary = ordered[0].codeResult.code;
+          foundSecondary = ordered[1].codeResult.code;
+        }
       }
     }
 
@@ -117,7 +137,7 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
       return;
     }
 
-    const firstMatch = results.find(r => r.codeResult.confidence >= 0.7);
+    const firstMatch = results.find((r: any) => confidenceOf(r) >= 0.7);
     if (!firstMatch) return;
     const text = firstMatch.codeResult.code;
 

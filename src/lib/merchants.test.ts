@@ -26,14 +26,19 @@ describe("profileForMerchant", () => {
     expect(profileForMerchant("全家").id).toBe("全家");
     expect(profileForMerchant("星巴克").id).toBe("Generic");
   });
-  it("全家卡號需為 10 碼以上英數字", () => {
+  it("全家卡號與密碼都是 1 個英文字母 + 15 位數字", () => {
+    // 以下皆為格式相同的假號碼
     const p = SCANNER_PROFILES["全家"];
-    expect(p.primaryValidator("1234567890123456")).toBe(true);
-    expect(p.primaryValidator("FM12345678")).toBe(true);
-    expect(p.primaryValidator("123456789")).toBe(false);
-    expect(p.primaryValidator("12345-67890")).toBe(false);
-    expect(p.secondaryValidator("1234", "FM12345678")).toBe(true);
-    expect(p.secondaryValidator("FM12345678", "FM12345678")).toBe(false);
+    expect(p.readers).toEqual(["code_39_reader"]);
+    expect(p.isDualModeDefault).toBe(true);
+    expect(p.primaryValidator("E123456789012345")).toBe(true);
+    expect(p.primaryValidator("E12345678901234-5")).toBe(false);
+    expect(p.primaryValidator("E12345678901234")).toBe(false);
+    expect(p.primaryValidator("1234567890123456")).toBe(false);
+    expect(p.primaryValidator("e123456789012345")).toBe(false);
+    expect(p.secondaryValidator("E987654321098765", "E123456789012345")).toBe(true);
+    expect(p.secondaryValidator("E123456789012345", "E123456789012345")).toBe(false);
+    expect(p.secondaryValidator("12345", "E123456789012345")).toBe(false);
   });
 });
 

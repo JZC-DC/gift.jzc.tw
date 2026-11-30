@@ -15,6 +15,8 @@ export interface ScannerProfile {
   vibrationPattern: number | number[];
 }
 
+const FAMILYMART_CODE = /^[A-Z]\d{15}$/;
+
 export const SCANNER_PROFILES: Record<string, ScannerProfile> = {
   "7-11": {
     id: "7-11",
@@ -27,14 +29,16 @@ export const SCANNER_PROFILES: Record<string, ScannerProfile> = {
     secondaryValidator: (text, primary) => text !== primary && text.length >= 4,
     vibrationPattern: [60, 100, 60],
   },
-  // v2.37.0 全家禮物卡：卡號為 10 碼以上的英數字，條碼可能是 Code 128 或 Code 39
+  // v2.37.1 全家禮物卡：背面上下兩個 Code 39 條碼，格式都是「1 個英文字母 + 15 位數字」。
+  // 上面的是卡號 (下方印的卡號去掉 - 就是條碼內容)，下面的是密碼，兩者格式相同，
+  // 同一畫面掃到兩個時依卡片方向判斷 (見 lib/barcodeOrder.ts)。
   "全家": {
     id: "全家",
     name: "全家禮物卡",
-    readers: ["code_128_reader", "code_39_reader", "ean_reader"],
-    isDualModeDefault: false,
-    primaryValidator: (text) => text.length >= 10 && /^[0-9A-Za-z]+$/.test(text),
-    secondaryValidator: (text, primary) => text !== primary && text.length >= 4,
+    readers: ["code_39_reader"],
+    isDualModeDefault: true,
+    primaryValidator: (text) => FAMILYMART_CODE.test(text),
+    secondaryValidator: (text, primary) => text !== primary && FAMILYMART_CODE.test(text),
     vibrationPattern: [60, 100, 60],
   },
   "Generic": {

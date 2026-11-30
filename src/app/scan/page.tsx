@@ -72,7 +72,8 @@ export default function ScanPage() {
   const handleMerchantChange = (m: string) => {
     setIsCustomMode(false);
     setMerchant(m);
-    if (m === "7-11") {
+    // 7-11、全家的卡片都有卡號與密碼兩個條碼，預設開啟雙條碼
+    if (profileForMerchant(m).isDualModeDefault) {
       setIsDualMode(true);
     }
   };
