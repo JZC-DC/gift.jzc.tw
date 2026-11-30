@@ -185,7 +185,10 @@ describe('useDriveSync migration to random key (v3)', () => {
     expect(drive.byName('zj-card-sync.json')).toHaveLength(1);
     expect(drive.byName('zj-card-private-sync.json')[0].revisions.length).toBeGreaterThan(1);
     // 本機快取已改用新格式加密
-    expect(localStorage.getItem('sgcm-cards-v1')?.startsWith('v3.')).toBe(true);
+    // persist 的寫入是非同步加密，CI 較慢時需等它完成
+    await vi.waitFor(() => {
+      expect(localStorage.getItem('sgcm-cards-v1')?.startsWith('v3.')).toBe(true);
+    });
 
     // 保留期內再次啟動：舊資料仍保留
     useCardStore.setState({ isInitialized: false });
