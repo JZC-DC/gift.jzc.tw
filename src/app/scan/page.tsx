@@ -5,27 +5,29 @@ import { useRouter } from "next/navigation";
 import { useScanner } from "@/hooks/useScanner";
 import ScannerOverlay from "@/components/ScannerOverlay";
 import { useCardStore } from "@/store/useCardStore";
-import { ScanLine, ChevronLeft, Layers, Minus, Plus, Lock } from "lucide-react";
-import { SCANNER_PROFILES } from "@/constants/scannerProfiles";
-import { normalizeMerchant } from "@/constants/merchants";
+import { ScanLine, Plus, ChevronLeft } from "lucide-react";
+import { profileForMerchant } from "@/constants/scannerProfiles";
+import { BUILTIN_SCAN_MERCHANTS, MAX_MERCHANT_NAME, merchantLabel } from "@/constants/merchants";
 
 const QUICK_AMOUNTS = [35, 50, 100, 200];
 
 export default function ScanPage() {
   const router = useRouter();
-  const { addCard, customMerchants, cards } = useCardStore();
+  const { addCard, customMerchants, createCustomMerchant, cards } = useCardStore();
 
   const [isReadyToScan, setIsReadyToScan] = useState(false);
   const [merchant, setMerchant] = useState("7-11");
   const [isCustomMode, setIsCustomMode] = useState(false);
   const [amount, setAmount] = useState<number | "">("");
 
-  // v2.13.0 根據商家選擇動態決定掃描設定檔
-  const activeProfile = useMemo(() => {
-    if (merchant === "7-11") return SCANNER_PROFILES["7-11"];
-    // 其它自訂商家統一使用通用模式
-    return SCANNER_PROFILES["Generic"];
-  }, [merchant]);
+  // v2.37.0 內建商家 (7-11、全家) 在前，自訂商家接在後面
+  const merchantOptions = useMemo(
+    () => [...BUILTIN_SCAN_MERCHANTS, ...customMerchants.filter((m) => !BUILTIN_SCAN_MERCHANTS.includes(m))],
+    [customMerchants]
+  );
+
+  // v2.13.0 根據商家選擇動態決定掃描設定檔 (自訂商家使用通用模式)
+  const activeProfile = useMemo(() => profileForMerchant(merchant), [merchant]);
 
   const { 
     startScanning, 
@@ -54,24 +56,30 @@ export default function ScanPage() {
       alert("請輸入正確的面額！");
       return;
     }
-    if (isCustomMode && !merchant.trim()) {
-      alert("請輸入商家名稱！");
-      return;
+    if (isCustomMode) {
+      // v2.37.0 新增自訂商家：存起來並同步到雲端，下次直接出現在商家列
+      const id = createCustomMerchant(merchant);
+      if (!id) {
+        alert("請輸入商家名稱！");
+        return;
+      }
+      setMerchant(id);
+      setIsCustomMode(false);
     }
     setIsReadyToScan(true);
   };
 
   const handleMerchantChange = (m: string) => {
-    if (m === "其它自訂") {
-       // v2.29.0 暫時鎖定該路徑 (雖然按鈕已 disabled，此處為保險)
-       return;
-    } else {
-      setIsCustomMode(false);
-      setMerchant(m);
-      if (m === "7-11") {
-        setIsDualMode(true);
-      }
+    setIsCustomMode(false);
+    setMerchant(m);
+    if (m === "7-11") {
+      setIsDualMode(true);
     }
+  };
+
+  const startCustomMerchant = () => {
+    setIsCustomMode(true);
+    setMerchant("");
   };
 
   const toggleDualMode = () => {
@@ -102,8 +110,8 @@ export default function ScanPage() {
     if (scanState === "success" || scanState === "cooldown") {
       if (!data.primary) return;
       
-      const rawMerchant = isCustomMode && !merchant.trim() ? "未命名商家" : merchant;
-      const cleanMerchant = normalizeMerchant(rawMerchant.trim().replace(/[<>]/g, "").substring(0, 20));
+      // 商家在按下「啟動相機掃描」時已整理成代號
+      const cleanMerchant = merchant;
 
       const generateId = () => {
         if (typeof window !== "undefined" && window.crypto?.randomUUID) {
@@ -119,7 +127,7 @@ export default function ScanPage() {
       const newCard = {
         id: newId,
         merchant: cleanMerchant,
-        name: cleanMerchant === "7-11" ? "7-11 商品卡" : `${cleanMerchant} 禮物卡`,
+        name: cleanMerchant === "7-11" ? "7-11 商品卡" : `${merchantLabel(cleanMerchant)} 禮物卡`,
         barcode: data.primary || "",
         secondaryBarcode: data.secondary || null,
         amount: Number(amount),
@@ -133,7 +141,7 @@ export default function ScanPage() {
     } else if (scanState === "scanning-a" || scanState === "idle") {
       lastScannedId.current = null;
     }
-  }, [scanState, addCard, data, merchant, isCustomMode, amount]);
+  }, [scanState, addCard, data, merchant, amount]);
 
   const handleFinish = () => {
     stopScanning();
@@ -167,39 +175,35 @@ export default function ScanPage() {
               <div className="flex flex-col gap-3">
                 <div className="flex justify-between items-center px-1">
                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">選擇存檔商家</label>
-                   <span className="text-[9px] text-[#34DA4F] font-black">{merchant === "7-11" ? "7-11 專家模式" : "通用模式"}</span>
+                   <span className="text-[9px] text-[#34DA4F] font-black">{isCustomMode ? "新增商家" : activeProfile.id === "Generic" ? "通用模式" : `${activeProfile.name}模式`}</span>
                 </div>
                 <div className="flex gap-2 overflow-x-auto pb-4 pt-1 scrollbar-hide snap-x">
-                  <button
-                    onClick={() => handleMerchantChange("7-11")}
-                    className={`shrink-0 px-6 py-4 rounded-[1.5rem] font-black transition-all snap-start border-2 text-sm ${merchant === "7-11" ? 'bg-slate-900 text-[#34DA4F] border-slate-900 shadow-xl' : 'bg-white text-slate-400 border-slate-100'}`}
-                  >
-                    7-11
-                  </button>
-
-                  {customMerchants.map((m) => (
+                  {merchantOptions.map((m) => (
                     <button
                       key={m}
                       onClick={() => handleMerchantChange(m)}
-                      className={`shrink-0 px-6 py-4 rounded-[1.5rem] font-black transition-all snap-start border-2 text-sm ${merchant === m ? 'bg-slate-900 text-[#34DA4F] border-slate-900 shadow-xl' : 'bg-white text-slate-400 border-slate-100'}`}
+                      className={`shrink-0 px-6 py-4 rounded-[1.5rem] font-black transition-all snap-start border-2 text-sm ${!isCustomMode && merchant === m ? 'bg-slate-900 text-[#34DA4F] border-slate-900 shadow-xl' : 'bg-white text-slate-400 border-slate-100'}`}
                     >
-                      {m}
+                      {merchantLabel(m)}
                     </button>
                   ))}
 
-                  {/* v2.29.0 鎖定按鈕 */}
+                  {/* v2.37.0 自訂商家 */}
                   <button
-                    disabled
-                    className="shrink-0 px-6 py-4 rounded-[1.5rem] font-black transition-all snap-start border-2 border-dashed border-slate-200 text-slate-300 text-[10px] flex items-center gap-1.5 opacity-60 cursor-not-allowed"
+                    onClick={startCustomMerchant}
+                    aria-label="新增自訂商家"
+                    className={`shrink-0 px-5 py-4 rounded-[1.5rem] font-black transition-all snap-start border-2 border-dashed text-sm flex items-center gap-1 ${isCustomMode ? 'border-[#34DA4F] text-[#34DA4F] bg-white' : 'border-slate-200 text-slate-400'}`}
                   >
-                    <Lock size={12} /> 自訂商家 (待開發)
+                    <Plus size={14} /> 自訂
                   </button>
                 </div>
 
                 {isCustomMode && (
                    <input 
                      type="text" 
-                     placeholder="輸入商家名稱..." 
+                     autoFocus
+                     maxLength={MAX_MERCHANT_NAME}
+                     placeholder="輸入商家名稱，例如：星巴克" 
                      value={merchant}
                      onChange={(e) => setMerchant(e.target.value)}
                      className="w-full bg-white border-2 border-[#34DA4F]/20 rounded-2xl px-6 py-4 text-slate-900 font-bold outline-none focus:border-[#34DA4F] transition-all"
@@ -238,7 +242,7 @@ export default function ScanPage() {
                     <div>
                        <h3 className="font-black text-slate-800 text-sm">智慧雙條碼模式</h3>
                        <p className="text-[10px] text-slate-400 mt-1 font-bold italic">
-                          {activeProfile.id === "7-11" ? "自動識別卡號與密碼" : "自訂掃描模式"}
+                          {activeProfile.id === "Generic" ? "自訂掃描模式" : "自動識別卡號與密碼"}
                        </p>
                     </div>
                     <button 

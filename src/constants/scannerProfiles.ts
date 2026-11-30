@@ -27,6 +27,16 @@ export const SCANNER_PROFILES: Record<string, ScannerProfile> = {
     secondaryValidator: (text, primary) => text !== primary && text.length >= 4,
     vibrationPattern: [60, 100, 60],
   },
+  // v2.37.0 全家禮物卡：卡號為 10 碼以上的英數字，條碼可能是 Code 128 或 Code 39
+  "全家": {
+    id: "全家",
+    name: "全家禮物卡",
+    readers: ["code_128_reader", "code_39_reader", "ean_reader"],
+    isDualModeDefault: false,
+    primaryValidator: (text) => text.length >= 10 && /^[0-9A-Za-z]+$/.test(text),
+    secondaryValidator: (text, primary) => text !== primary && text.length >= 4,
+    vibrationPattern: [60, 100, 60],
+  },
   "Generic": {
     id: "Generic",
     name: "通用模式",
@@ -38,3 +48,8 @@ export const SCANNER_PROFILES: Record<string, ScannerProfile> = {
     vibrationPattern: 60,
   }
 };
+
+/** 依商家代號取得掃描設定檔：沒有專屬規則的商家 (含自訂商家) 一律用通用模式 */
+export function profileForMerchant(merchant: string): ScannerProfile {
+  return SCANNER_PROFILES[merchant] ?? SCANNER_PROFILES["Generic"];
+}
