@@ -4,8 +4,11 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { ScannerProfile } from "@/constants/scannerProfiles";
 import { orderByCardPosition } from "@/lib/barcodeOrder";
 
-// Quagga2 的結果沒有 confidence 欄位；沒有時視為可信，由各商家的格式驗證把關 (v2.37.1)
-const confidenceOf = (r: any): number => r?.codeResult?.confidence ?? 1;
+// Quagga2 的結果沒有 confidence 欄位 (v2.37.1)
+// 全家 (sameFormatPair)：沒有時視為可信，由嚴格的格式驗證把關。
+// 其他商家 (7-11、通用)：回傳 NaN，與原本 undefined 的比較結果完全相同，行為不變。
+export const confidenceOf = (r: any, profile: ScannerProfile): number =>
+  r?.codeResult?.confidence ?? (profile.sameFormatPair ? 1 : NaN);
 
 export type ScanState = "idle" | "scanning-a" | "scanning-b" | "success" | "error" | "duplicate" | "loading" | "cooldown";
 
@@ -100,7 +103,7 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
 
     // v2.13.0 使用 Profile 進行動態識別
     for (const r of results) {
-      if (confidenceOf(r) < 0.6) continue;
+      if (confidenceOf(r, currentProfile) < 0.6) continue;
       const text = r.codeResult.code as string;
       
       if (currentProfile.primaryValidator(text)) {
@@ -111,8 +114,8 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
     }
 
     // v2.37.1 卡號與密碼格式相同 (例如全家)：同一畫面有兩個不同的條碼時，依卡片方向決定哪個是卡號
-    if (!currentData.primary) {
-      const samePattern = results.filter((r: any) => confidenceOf(r) >= 0.6 && currentProfile.primaryValidator(r.codeResult.code));
+    if (currentProfile.sameFormatPair && !currentData.primary) {
+      const samePattern = results.filter((r: any) => confidenceOf(r, currentProfile) >= 0.6 && currentProfile.primaryValidator(r.codeResult.code));
       const distinct = samePattern.filter((r: any, i: number) => samePattern.findIndex((o: any) => o.codeResult.code === r.codeResult.code) === i);
       if (distinct.length === 2) {
         const ordered = orderByCardPosition(
@@ -137,7 +140,7 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
       return;
     }
 
-    const firstMatch = results.find((r: any) => confidenceOf(r) >= 0.7);
+    const firstMatch = results.find((r: any) => confidenceOf(r, currentProfile) >= 0.7);
     if (!firstMatch) return;
     const text = firstMatch.codeResult.code;
 

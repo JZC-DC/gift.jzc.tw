@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { cleanMerchantName } from "@/constants/merchants";
 import { SCANNER_PROFILES, profileForMerchant } from "@/constants/scannerProfiles";
 import { useCardStore, MERCHANTS_SYNC_ID } from "@/store/useCardStore";
+import { confidenceOf } from "@/hooks/useScanner";
 
 describe("cleanMerchantName", () => {
   it("整理空白、移除 < > 並限制 20 字", () => {
@@ -39,6 +40,27 @@ describe("profileForMerchant", () => {
     expect(p.secondaryValidator("E987654321098765", "E123456789012345")).toBe(true);
     expect(p.secondaryValidator("E123456789012345", "E123456789012345")).toBe(false);
     expect(p.secondaryValidator("12345", "E123456789012345")).toBe(false);
+  });
+});
+
+describe("全家與 7-11 掃描規則互不影響", () => {
+  it("7-11 維持原本規則", () => {
+    const p = SCANNER_PROFILES["7-11"];
+    expect(p.readers).toEqual(["code_128_reader"]);
+    expect(p.sameFormatPair).toBeUndefined();
+    expect(p.primaryValidator("1234567890123456")).toBe(true);
+    expect(p.primaryValidator("E123456789012345")).toBe(false);
+  });
+  it("只有全家啟用同格式配對", () => {
+    const flagged = Object.values(SCANNER_PROFILES).filter((p) => p.sameFormatPair).map((p) => p.id);
+    expect(flagged).toEqual(["全家"]);
+  });
+  it("沒有可信度欄位時：全家視為可信，7-11 與原本相同", () => {
+    const r = { codeResult: { code: "x" } };
+    expect(confidenceOf(r, SCANNER_PROFILES["全家"])).toBe(1);
+    const c = confidenceOf(r, SCANNER_PROFILES["7-11"]);
+    expect(c < 0.6).toBe(false);   // 原本：不會被略過
+    expect(c >= 0.7).toBe(false);  // 原本：不會被當成單一條碼結果
   });
 });
 

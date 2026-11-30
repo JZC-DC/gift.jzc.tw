@@ -13,6 +13,11 @@ export interface ScannerProfile {
   // 密碼判定規則
   secondaryValidator: (text: string, primary: string) => boolean;
   vibrationPattern: number | number[];
+  /**
+   * v2.37.1 全家專用：卡號與密碼格式相同，同一畫面掃到兩個時依卡片方向判斷卡號，
+   * 並在掃描結果沒有可信度欄位時視為可信 (由嚴格的格式驗證把關)。其他商家不啟用，掃描行為維持原樣。
+   */
+  sameFormatPair?: boolean;
 }
 
 const FAMILYMART_CODE = /^[A-Z]\d{15}$/;
@@ -37,6 +42,7 @@ export const SCANNER_PROFILES: Record<string, ScannerProfile> = {
     name: "全家禮物卡",
     readers: ["code_39_reader"],
     isDualModeDefault: true,
+    sameFormatPair: true,
     primaryValidator: (text) => FAMILYMART_CODE.test(text),
     secondaryValidator: (text, primary) => text !== primary && FAMILYMART_CODE.test(text),
     vibrationPattern: [60, 100, 60],
