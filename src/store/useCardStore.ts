@@ -4,6 +4,10 @@ import { encryptText, decryptText } from "@/lib/crypto";
 import { encryptLocal, decryptLocal, isLocalEncrypted } from "@/lib/vault";
 import { useVaultStore } from "./useVaultStore";
 import { useAuthStore } from "./useAuthStore";
+import { BUILTIN_SCAN_MERCHANTS, cleanMerchantName } from "@/constants/merchants";
+
+/** 同步佇列中代表「商家清單有變更」的項目 (不是卡片 id) */
+export const MERCHANTS_SYNC_ID = "__custom_merchants__";
 
 export type CardStatus = "Active" | "Trashed" | "Empty";
 
@@ -40,6 +44,7 @@ interface CardStore {
   restoreFromTrash: (id: string) => void;
   deletePermanently: (id: string) => void;
   addCustomMerchant: (merchant: string) => void;
+  createCustomMerchant: (name: string) => string | null;
   markCardSynced: (id: string, isSynced: boolean) => void;
   setGlobalSyncing: (isSyncing: boolean) => void;
   removeFromQueue: (ids: string[]) => void;
@@ -135,6 +140,18 @@ export const useCardStore = create<CardStore>()(
           if (state.customMerchants.includes(merchant)) return state;
           return { customMerchants: [...state.customMerchants, merchant] };
         });
+      },
+
+      // v2.37.0 使用者新增自訂商家：整理名稱、去重並排入雲端同步。回傳商家代號 (名稱無效時為 null)
+      createCustomMerchant: (name) => {
+        const id = cleanMerchantName(name);
+        if (!id) return null;
+        if (BUILTIN_SCAN_MERCHANTS.includes(id) || get().customMerchants.includes(id)) return id;
+        set((state) => ({
+          customMerchants: [...state.customMerchants, id],
+          syncQueue: Array.from(new Set([...state.syncQueue, MERCHANTS_SYNC_ID])),
+        }));
+        return id;
       },
 
       markCardSynced: (id, isSynced) => {

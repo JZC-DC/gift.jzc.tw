@@ -1,2 +1,2 @@
 // ZJ Card version — keep in sync with package.json
-export const VERSION = "2.36.1";
+export const VERSION = "2.37.0";
