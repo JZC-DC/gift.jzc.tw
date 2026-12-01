@@ -52,6 +52,22 @@ export default function BeforeAfter() {
   const choose = (v: boolean) => {
     setTouched(true);
     setAfter(v);
+    try {
+      navigator.vibrate?.(10);
+    } catch {}
+  };
+
+  // 手機左右滑動切換：往左滑看「現在」，往右滑回「以前」
+  const startX = useRef<number | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    startX.current = e.touches[0].clientX;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (startX.current === null) return;
+    const dx = e.changedTouches[0].clientX - startX.current;
+    startX.current = null;
+    if (Math.abs(dx) < 40) return;
+    choose(dx < 0);
   };
 
   return (
@@ -67,7 +83,7 @@ export default function BeforeAfter() {
             aria-selected={after === o.v}
             onClick={() => choose(o.v)}
             className={clsx(
-              "rounded-full px-4 py-2 text-sm font-black transition-all md:px-6",
+              "rounded-full px-4 py-2.5 text-sm font-black transition-all md:px-6",
               after === o.v ? "bg-slate-900 text-white shadow" : "text-slate-400 hover:text-slate-700",
             )}
           >
@@ -76,7 +92,12 @@ export default function BeforeAfter() {
         ))}
       </div>
 
-      <div className="relative mt-8 h-[340px] overflow-hidden rounded-[2.5rem] border border-slate-100 bg-white shadow-sm md:h-[380px]">
+      <div
+        className="relative mt-8 h-[340px] touch-pan-y select-none overflow-hidden rounded-[2.5rem] border border-slate-100 bg-white shadow-sm md:h-[380px]"
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        onClick={() => choose(!after)}
+      >
         {/* 標題列 */}
         <div className={clsx("absolute left-0 right-0 top-0 flex items-center justify-between px-6 pt-5 transition-opacity duration-500", after ? "opacity-100" : "opacity-0")}>
           <p className="text-sm font-black text-slate-900">我的卡包</p>
