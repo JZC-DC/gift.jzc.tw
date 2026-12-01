@@ -45,7 +45,7 @@ export default function ScanDemo() {
   const card = DEMO_CARDS[index % DEMO_CARDS.length];
 
   return (
-    <div className="relative mx-auto w-[280px] md:w-[310px]" role="img" aria-label="示意動畫：用手機掃描禮物卡背面條碼，卡號與密碼自動記錄後收進卡包">
+    <div className="relative mx-auto w-[280px] md:w-[310px]" data-nosnippet role="img" aria-label="示意動畫：用手機掃描禮物卡背面條碼，卡號與密碼自動記錄後收進卡包">
       <div className="absolute -inset-12 rounded-full bg-[#34DA4F]/25 blur-3xl" aria-hidden="true" />
       <div className="relative rounded-[3rem] border-[10px] border-slate-900 bg-slate-900 shadow-2xl">
         {/* 相機畫面 */}

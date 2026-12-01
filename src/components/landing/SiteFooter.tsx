@@ -11,7 +11,7 @@ export default function SiteFooter() {
           <p className="text-sm leading-relaxed text-slate-500">
             免費的實體禮物卡雲端卡包。支援 7-11 與全家禮物卡，資料加密存在你自己的 Google Drive。
           </p>
-          <p className="text-xs font-bold text-slate-300">v{VERSION}</p>
+          <p className="text-xs font-bold text-slate-300" data-nosnippet>v{VERSION}</p>
         </div>
         <nav className="grid grid-cols-2 gap-3 text-sm font-bold text-slate-500" aria-label="頁尾導覽">
           <Link href="/#features" className="hover:text-slate-900">功能介紹</Link>
@@ -24,7 +24,7 @@ export default function SiteFooter() {
           <a href={AUTHOR_URL} target="_blank" rel="noopener noreferrer" className="hover:text-slate-900">JZC Design</a>
           <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="text-rose-500 hover:text-rose-600">♥ 贊助開發者 (Ko-fi)</a>
         </nav>
-        <p className="text-xs leading-relaxed text-slate-400">
+        <p className="text-xs leading-relaxed text-slate-400" data-nosnippet>
           ZJ Card 為 JZC Design 獨立開發之非營利專案，與統一超商 (7-ELEVEN)、全家便利商店 (FamilyMart) 無合作或隸屬關係，各商標屬其所有人。禮物卡使用規則以發卡公司公告為準。
         </p>
       </div>

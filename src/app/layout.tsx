@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import AuthProvider from "@/components/AuthProvider";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { SITE_URL, SITE_DESCRIPTION } from "@/lib/site";
+import { SITE_URL, SITE_DESCRIPTION, SITE_TITLE } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({
@@ -12,9 +12,9 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "ZJ Card 奇蹟卡｜實體禮物卡雲端卡包", template: "%s｜ZJ Card" },
+  title: { default: SITE_TITLE, template: "%s｜ZJ Card 奇蹟卡" },
   description: SITE_DESCRIPTION,
-  applicationName: "ZJ Card",
+  applicationName: "ZJ Card 奇蹟卡",
   authors: [{ name: "JZC Design", url: "https://dc.jzc.tw" }],
   creator: "JZC Design",
   appleWebApp: {
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     title: "ZJ Card 奇蹟卡｜實體禮物卡雲端卡包",
     description: "掃描 7-11、全家禮物卡條碼存到手機，加密同步到你的 Google Drive。股東紀念品禮物卡也能一次轉成雲端版本。",
     url: SITE_URL,
-    siteName: "ZJ Card",
+    siteName: "ZJ Card 奇蹟卡",
     locale: "zh_TW",
     type: "website",
   },
