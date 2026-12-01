@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# zxing wasm (由 scripts/copy-zxing-wasm.mjs 在 build 前複製)
+/public/zxing_reader.wasm
+
+# zxing wasm (由 scripts/copy-zxing-wasm.mjs 在 build 前複製)
+/public/zxing_reader.wasm
