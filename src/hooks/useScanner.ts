@@ -140,6 +140,22 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
       return;
     }
 
+    // v2.37.2 全家：已有卡號、等待密碼時，畫面裡常同時有卡號條碼 (兩者格式相同)，
+    // 要在所有結果中找「不是卡號」的那一個，而不是只看第一個結果
+    if (currentProfile.sameFormatPair && currentData.primary && !currentData.secondary) {
+      if (!currentIsDualMode) return;
+      const pin = results.find((r: any) =>
+        confidenceOf(r, currentProfile) >= 0.6 && currentProfile.secondaryValidator(r.codeResult.code, currentData.primary as string));
+      if (!pin) return;
+      isProcessing.current = true;
+      triggerVibrate(currentProfile.vibrationPattern);
+      currentData.secondary = pin.codeResult.code;
+      setData({ ...currentData });
+      setScanStateSync("success");
+      setTimeout(startCooldown, 50);
+      return;
+    }
+
     const firstMatch = results.find((r: any) => confidenceOf(r, currentProfile) >= 0.7);
     if (!firstMatch) return;
     const text = firstMatch.codeResult.code;
@@ -204,15 +220,15 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
           type: "LiveStream",
           target: `#${elementId}`,
           constraints: {
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
+            width: { ideal: profileRef.current.highResolution ? 1920 : 1280 },
+            height: { ideal: profileRef.current.highResolution ? 1080 : 720 },
             facingMode: "environment",
           },
         },
-        locator: {
-          patchSize: "large",
-          halfSample: true,
-        },
+        // v2.37.2 全家的 Code 39 條碼又長又細，用較高解析度且不縮小取樣；其他商家維持原設定
+        locator: profileRef.current.highResolution
+          ? { patchSize: "medium", halfSample: false }
+          : { patchSize: "large", halfSample: true },
         numOfWorkers: 2,
         decoder: {
           readers: profileRef.current.readers,
