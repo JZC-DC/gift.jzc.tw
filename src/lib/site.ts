@@ -9,6 +9,7 @@ export const SITE_NAME_ZH = "ZJ Card 奇蹟卡";
 export const LINE_URL = "https://line.me/R/ti/p/@300dqnfz";
 export const GITHUB_URL = "https://github.com/JZC-DC/gift.jzc.tw";
 export const AUTHOR_URL = "https://dc.jzc.tw";
+export const SUPPORT_URL = "https://ko-fi.com/jzc0220";
 
 export const SITE_DESCRIPTION =
   "ZJ Card 奇蹟卡是免費的實體禮物卡雲端卡包，掃描 7-11 與全家禮物卡背面的條碼，就能把卡號、密碼與餘額存到手機，結帳時直接出示條碼。資料以 AES-256 加密後存在你自己的 Google Drive，股東紀念品領到一疊禮物卡也能一次整理成雲端版本。";
@@ -74,6 +75,10 @@ export const FAQ_GROUPS: QAGroup[] = [
       {
         q: "ZJ Card 是 7-11 或全家的官方 App 嗎？",
         a: "不是。ZJ Card 由 JZC Design 獨立開發，與統一超商、全家便利商店無合作或隸屬關係；各商標屬於其所有人，禮物卡使用規則以發卡公司公告為準。",
+      },
+      {
+        q: "我可以怎麼支持 ZJ Card？",
+        a: "ZJ Card 是非營利的公益開源專案。如果覺得好用，歡迎到 Ko-fi（ko-fi.com/jzc0220）小額贊助開發者，或把 ZJ Card 分享給身邊有一疊禮物卡的親友。",
       },
     ],
   },

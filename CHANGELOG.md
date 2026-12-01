@@ -6,6 +6,8 @@
 - **股東紀念品教學頁**：新增 `/shareholder-gift-cards`，說明如何把股東會紀念品的 7-11、全家禮物卡轉成雲端版本（6 個步驟、掃描小技巧、注意事項與常見問題）。
 - **結構化資料**：首頁加入 WebSite、Organization、WebApplication 與 FAQPage；教學頁加入 Article、HowTo、FAQPage 與麵包屑，頁面文字與結構化資料共用同一份內容。
 - **給搜尋引擎與 AI**：新增 `robots.txt`、`sitemap.xml`、`llms.txt` 與社群分享圖 (Open Graph)，App 頁面 (`/dashboard`、`/scan`、`/settings`) 不收錄。
+- **贊助開發者**：官網新增 Ko-fi 贊助區塊與頁尾連結，常見問題新增「怎麼支持 ZJ Card」。
+- **README**：改寫專案簡介與功能清單，連結官網與股東紀念品教學，移除永豐銀行贊助項目。
 - PWA 從主畫面開啟時直接進入卡包 (`start_url` 改為 `/dashboard`，未登入會回到首頁)。
 
 ## [2.38.0] - 2026-12-01

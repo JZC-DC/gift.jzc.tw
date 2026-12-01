@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ScanBarcode, Cloud, Wallet, Maximize2, Trash2, Layers, ArrowRight, Check, X,
-  Smartphone, Laptop, RotateCcw, Gift,
+  Smartphone, Laptop, RotateCcw, Gift, HeartHandshake, Coffee,
 } from "lucide-react";
 import SiteHeader from "@/components/landing/SiteHeader";
 import SiteFooter from "@/components/landing/SiteFooter";
@@ -17,7 +17,7 @@ import { FakeBars } from "@/components/landing/CardMock";
 import JsonLd from "@/components/landing/JsonLd";
 import {
   SITE_URL, SITE_NAME, SITE_NAME_ZH, SITE_DESCRIPTION, SITE_KEYWORDS,
-  FAQ_GROUPS, ALL_FAQ, HOW_STEPS, GITHUB_URL, AUTHOR_URL, LINE_URL,
+  FAQ_GROUPS, ALL_FAQ, HOW_STEPS, GITHUB_URL, AUTHOR_URL, LINE_URL, SUPPORT_URL,
 } from "@/lib/site";
 import { VERSION } from "@/constants/version";
 
@@ -80,7 +80,7 @@ export default function Home() {
         url: AUTHOR_URL,
         logo: `${SITE_URL}/logo.png`,
         email: "admin@jzc.tw",
-        sameAs: [GITHUB_URL, LINE_URL],
+        sameAs: [GITHUB_URL, LINE_URL, SUPPORT_URL],
       },
       {
         "@type": "WebApplication",
@@ -341,6 +341,29 @@ export default function Home() {
             <div className="mt-10">
               <FaqTabs groups={FAQ_GROUPS} />
             </div>
+          </div>
+        </section>
+
+        {/* 贊助 */}
+        <section id="support" className="scroll-mt-20 px-4 pb-16 md:px-6">
+          <div className="relative mx-auto grid max-w-5xl items-center gap-8 overflow-hidden rounded-[2.5rem] bg-slate-900 p-8 text-white md:grid-cols-[auto_1fr_auto] md:p-10">
+            <div className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full bg-rose-500/20 blur-3xl" aria-hidden="true" />
+            <span className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-white/5 text-rose-400 ring-1 ring-white/10">
+              <HeartHandshake size={40} className="zj-float" aria-hidden="true" />
+            </span>
+            <div className="relative text-center md:text-left">
+              <p className="text-xs font-black uppercase tracking-[0.3em] text-rose-300">Support</p>
+              <h2 className="mt-2 text-2xl font-black md:text-3xl">喜歡 ZJ Card？請開發者喝杯咖啡</h2>
+              <p className="mt-2 text-sm text-slate-400">ZJ Card 是非營利的公益開源專案，免費、無廣告。維護與持續開發需要一點成本，你的小額支持是最大的鼓勵。</p>
+            </div>
+            <a
+              href={SUPPORT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="relative flex items-center justify-center gap-2 rounded-3xl bg-gradient-to-r from-pink-500 to-rose-600 px-7 py-4 font-black text-white shadow-[0_10px_30px_rgba(244,63,94,0.35)] transition-all hover:shadow-[0_15px_40px_rgba(244,63,94,0.45)] active:scale-95"
+            >
+              <Coffee size={20} aria-hidden="true" /> 到 Ko-fi 贊助
+            </a>
           </div>
         </section>
 

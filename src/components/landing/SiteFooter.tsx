@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { VERSION } from "@/constants/version";
-import { AUTHOR_URL, GITHUB_URL, LINE_URL } from "@/lib/site";
+import { AUTHOR_URL, GITHUB_URL, LINE_URL, SUPPORT_URL } from "@/lib/site";
 
 export default function SiteFooter() {
   return (
@@ -22,6 +22,7 @@ export default function SiteFooter() {
           <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="hover:text-slate-900">GitHub 原始碼</a>
           <a href={LINE_URL} target="_blank" rel="noopener noreferrer" className="hover:text-slate-900">LINE 官方帳號</a>
           <a href={AUTHOR_URL} target="_blank" rel="noopener noreferrer" className="hover:text-slate-900">JZC Design</a>
+          <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="text-rose-500 hover:text-rose-600">♥ 贊助開發者 (Ko-fi)</a>
         </nav>
         <p className="text-xs leading-relaxed text-slate-400">
           ZJ Card 為 JZC Design 獨立開發之非營利專案，與統一超商 (7-ELEVEN)、全家便利商店 (FamilyMart) 無合作或隸屬關係，各商標屬其所有人。禮物卡使用規則以發卡公司公告為準。

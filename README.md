@@ -1,8 +1,10 @@
 <div align="center">
 
-# 💎 ZJ Card (JZC Design)
-### 全方位的超商卡片管理與加密同步工具
-*An exquisite & secure card manager built for privacy and convenience.*
+# 💎 ZJ Card 奇蹟卡
+### 實體禮物卡，一掃變成雲端卡包
+*Turn physical 7-11 & FamilyMart gift cards into an encrypted cloud wallet.*
+
+**🌐 官網與立即使用：[gift.jzc.tw](https://gift.jzc.tw)** ・ [股東紀念品禮物卡轉雲端教學](https://gift.jzc.tw/shareholder-gift-cards)
 
 [![CI/CD Build](https://github.com/JZC-DC/gift.jzc.tw/actions/workflows/ci.yml/badge.svg)](https://github.com/JZC-DC/gift.jzc.tw/actions/workflows/ci.yml)
 [![Security: CodeQL](https://github.com/JZC-DC/gift.jzc.tw/actions/workflows/codeql-analysis.yml/badge.svg)](https://github.com/JZC-DC/gift.jzc.tw/actions/workflows/codeql-analysis.yml)
@@ -17,29 +19,32 @@
 <br />
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/jzc0220)
-&nbsp;&nbsp;&nbsp;&nbsp;
-[![Sinopac](https://img.shields.io/badge/永豐銀行-贊助支持-red?style=for-the-badge&logo=SinoPac)](https://gift.jzc.tw)
-<br />
-*(永豐銀行申請中)*
 
 </div>
 
 ---
 
 ## 📖 專案簡介 (Introduction)
-**ZJ Card** 是一款基於 **Next.js 15** 開發的高性能 Web 應用，專為超商愛好者設計。我們致力於將您的禮物卡、條碼集中管理，並透過 **Google Drive** 實現跨裝置加密同步。
+**ZJ Card（奇蹟卡）** 是免費的實體禮物卡雲端卡包網頁 App（PWA）。用手機相機掃描 **7-11 禮物卡**與**全家禮物卡**背面的條碼，就能把卡號、密碼與餘額存到手機，結帳時直接出示條碼；資料經 AES-256-GCM 加密後同步到你自己的 Google Drive。股東會紀念品領到一疊禮物卡，也能一次批量轉成雲端版本。
 
 > [!IMPORTANT]
 > **隱私第一 (Privacy First)**：所有敏感數據在同步前均經過 Web Crypto API 本地加密。每位使用者擁有專屬的隨機 AES-256 金鑰，存放於只有本程式能存取的 Google Drive 隱藏應用程式資料夾，開發者不經手任何資料與金鑰。
 
 ## ✨ 核心特色 (Key Features)
 
-- 🔒 **端到端加密**：使用軍事級加密技術保護您的卡片資料。
-- ☁️ **雲端同步**：無縫接軌 Google Drive，換手機也不怕資料遺失。
-- 🏪 **超商最優化**：預設為 7-11 等主流商家開發，具備餘額統計與優先顯示功能。
-- 📱 **PWA 支持**：可安裝至手機桌面，享受如原生 APP 般的流暢操作體驗。
-- 🗑️ **回收機制**：貼心的回收桶設計，防止誤刪珍貴條碼。
-- 🛡️ **資安硬化**：深度整合 GitHub Actions、CodeQL 與 OpenSSF 安全規範。
+- 📷 **掃描條碼自動建卡**：支援 7-11 與全家禮物卡；全家卡背面的卡號與密碼雙條碼一次讀取並自動分辨。
+- 🗂️ **批量掃描**：選好商家與面額後一張接一張掃，適合股東紀念品、年節禮品。
+- 💰 **餘額管理**：面額快選 35 / 50 / 100 / 200，點金額即可更新；首頁顯示張數與總餘額，可依商家切換。
+- 🔍 **結帳全螢幕條碼**：點一下放大，店員好掃。
+- ☁️ **Google Drive 加密同步**：換手機登入就回來，資料存在你自己的 Drive。
+- 🗑️ **回收桶**：誤刪可還原，餘額歸零時提醒移除。
+- 📱 **PWA**：免下載，可加入手機主畫面。
+- 🛡️ **資安硬化**：CSP 等安全標頭、CodeQL、OpenSSF Scorecard、Sigstore 簽署發行。
+
+## 🌐 官網與 SEO / GEO
+- 首頁 `/` 對未登入訪客顯示官網（伺服器端渲染），已登入直接進入卡包。
+- `/shareholder-gift-cards`：股東紀念品禮物卡轉雲端教學。
+- 結構化資料（WebApplication、FAQPage、HowTo、Article）、`sitemap.xml`、`robots.txt` 與給 AI 讀的 [`llms.txt`](https://gift.jzc.tw/llms.txt)。
 
 ## 🛠️ 技術棧 (Tech Stack)
 
