@@ -18,6 +18,8 @@ export interface ScannerProfile {
    * 並在掃描結果沒有可信度欄位時視為可信 (由嚴格的格式驗證把關)。其他商家不啟用，掃描行為維持原樣。
    */
   sameFormatPair?: boolean;
+  /** v2.37.2 全家專用：相機用較高解析度、定位不縮小取樣，讓細長的 Code 39 讀得出來 */
+  highResolution?: boolean;
 }
 
 const FAMILYMART_CODE = /^[A-Z]\d{15}$/;
@@ -43,6 +45,7 @@ export const SCANNER_PROFILES: Record<string, ScannerProfile> = {
     readers: ["code_39_reader"],
     isDualModeDefault: true,
     sameFormatPair: true,
+    highResolution: true,
     primaryValidator: (text) => FAMILYMART_CODE.test(text),
     secondaryValidator: (text, primary) => text !== primary && FAMILYMART_CODE.test(text),
     vibrationPattern: [60, 100, 60],
