@@ -3,7 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { ScannerProfile } from "@/constants/scannerProfiles";
 import { pickCardAndPin, type ZxingHit } from "@/lib/barcodeOrder";
-import { startZxingCamera, type ZxingCamera } from "@/lib/zxingCamera";
+import { startZxingCamera, type ZxingCamera, type ZxingDebug } from "@/lib/zxingCamera";
 
 export type ScanState = "idle" | "scanning-a" | "scanning-b" | "success" | "error" | "duplicate" | "loading" | "cooldown";
 
@@ -12,11 +12,15 @@ interface BarcodeData {
   secondary: string | null;
 }
 
-export function useScanner(elementId: string, profile: ScannerProfile) {
+export function useScanner(elementId: string, profile: ScannerProfile, debugMode = false) {
   const [scanState, setScanState] = useState<ScanState>("idle");
   const [data, setData] = useState<BarcodeData>({ primary: null, secondary: null });
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isDualMode, setIsDualMode] = useState(profile.isDualModeDefault);
+  // v2.37.4 掃描除錯模式 (網址加 ?debug=1)：顯示相機實際讀到的內容
+  const [debugInfo, setDebugInfo] = useState<ZxingDebug | null>(null);
+  const debugModeRef = useRef(debugMode);
+  debugModeRef.current = debugMode;
   
   const dataRef = useRef<BarcodeData>({ primary: null, secondary: null });
   const isInitializing = useRef(false);
@@ -206,7 +210,13 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
         zxingRef.current?.stop();
         const container = document.getElementById(elementId);
         if (!container) throw new Error("scanner container missing");
-        const camera = await startZxingCamera(container, profileRef.current.zxingFormats ?? [], handleZxingHits);
+        setDebugInfo(null);
+        const camera = await startZxingCamera(
+          container,
+          profileRef.current.zxingFormats ?? [],
+          handleZxingHits,
+          debugModeRef.current ? (d) => { if (isMounted.current) setDebugInfo(d); } : undefined,
+        );
         if (!isMounted.current) { camera.stop(); return; }
         zxingRef.current = camera;
         setScanStateSync("scanning-a");
@@ -248,7 +258,8 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
     } catch (err: any) {
       console.error("Scanner init failed:", err);
       if (isMounted.current) {
-        setErrorMsg("相機啟動異常，請確認已授權相機權限");
+        const msg = String(err?.message ?? err);
+        setErrorMsg(msg.startsWith("掃描引擎載入失敗") ? msg : `相機啟動異常，請確認已授權相機權限 (${err?.name ?? "Error"}: ${msg})`);
         setScanStateSync("error");
       }
     } finally {
@@ -290,6 +301,7 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
     scanState,
     data,
     errorMsg,
+    debugInfo,
     isDualMode,
     setIsDualMode,
     startScanning,

@@ -29,7 +29,14 @@ export default function ScanPage() {
   // v2.13.0 根據商家選擇動態決定掃描設定檔 (自訂商家使用通用模式)
   const activeProfile = useMemo(() => profileForMerchant(merchant), [merchant]);
 
+  // v2.37.4 網址加 ?debug=1 開啟掃描除錯資訊
+  const [debugMode, setDebugMode] = useState(false);
+  useEffect(() => {
+    setDebugMode(new URLSearchParams(window.location.search).get("debug") === "1");
+  }, []);
+
   const { 
+    debugInfo,
     startScanning, 
     stopScanning, 
     scanState, 
@@ -38,7 +45,7 @@ export default function ScanPage() {
     isDualMode, 
     setIsDualMode, 
     skipSecondary 
-  } = useScanner("reader-video", activeProfile);
+  } = useScanner("reader-video", activeProfile, debugMode);
   
   // v2.29.0 初始化模式偏好：預設為開啟 (dual)
   useEffect(() => {
@@ -282,6 +289,22 @@ export default function ScanPage() {
          sessionCards={sessionCards}
          pairMode={activeProfile.engine === "zxing"}
        />
+       {debugMode && (
+         <div className="absolute left-2 right-2 top-24 z-[65] pointer-events-none rounded-xl bg-black/75 p-3 font-mono text-[11px] leading-5 text-[#34DA4F]">
+           <div>除錯 v2.37.4｜商家 {merchant}｜引擎 {activeProfile.engine ?? "quagga"}｜狀態 {scanState}</div>
+           {debugInfo ? (
+             <>
+               <div>相機 {debugInfo.camera || "尚無畫面"}｜變焦 {debugInfo.zoom}</div>
+               <div>已分析 {debugInfo.frames} 張｜每張 {debugInfo.msPerFrame} ms｜最多同時讀到 {debugInfo.bestPair} 個</div>
+               <div>最近讀到：{debugInfo.lastSeen.length ? debugInfo.lastSeen.join("、") : "（還沒讀到任何條碼）"}</div>
+               {debugInfo.error && <div className="text-red-400">錯誤：{debugInfo.error}</div>}
+             </>
+           ) : (
+             <div>{activeProfile.engine === "zxing" ? "掃描引擎啟動中…" : "此商家不是 zxing 引擎"}</div>
+           )}
+           {errorMsg && <div className="text-red-400">{errorMsg}</div>}
+         </div>
+       )}
        {scanState === "error" && (
           <div className="absolute inset-0 z-[70] bg-slate-900 flex flex-col items-center justify-center p-8 text-center">
              <div className="w-20 h-20 bg-red-500/10 rounded-full flex items-center justify-center mb-6">
@@ -289,6 +312,7 @@ export default function ScanPage() {
              </div>
              <h2 className="text-white text-2xl font-black mb-2">相機啟動失敗</h2>
              <p className="text-slate-400 text-sm max-w-[240px]">請確認已授權相機權限並重新嘗試</p>
+             {debugMode && errorMsg && <p className="text-red-400 text-xs mt-3 break-all">{errorMsg}</p>}
              <div className="flex flex-col w-full gap-4 mt-8 max-w-xs">
                <button 
                  onClick={() => startScanning()}
