@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import AuthProvider from "@/components/AuthProvider";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { SITE_URL, SITE_DESCRIPTION } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({
@@ -10,8 +11,12 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "ZJ Card - 奇蹟卡",
-  description: "專屬於您的奇蹟卡管家",
+  metadataBase: new URL(SITE_URL),
+  title: { default: "ZJ Card 奇蹟卡｜實體禮物卡雲端卡包", template: "%s｜ZJ Card" },
+  description: SITE_DESCRIPTION,
+  applicationName: "ZJ Card",
+  authors: [{ name: "JZC Design", url: "https://dc.jzc.tw" }],
+  creator: "JZC Design",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -24,17 +29,17 @@ export const metadata: Metadata = {
   },
   manifest: "/manifest.webmanifest",
   openGraph: {
-    title: "ZJ Card - 奇蹟卡",
-    description: "專屬於您的全方位超商卡片管家，提供安全、便捷的條碼管理與加密同步。",
-    url: "https://gift.jzc.tw",
+    title: "ZJ Card 奇蹟卡｜實體禮物卡雲端卡包",
+    description: "掃描 7-11、全家禮物卡條碼存到手機，加密同步到你的 Google Drive。股東紀念品禮物卡也能一次轉成雲端版本。",
+    url: SITE_URL,
     siteName: "ZJ Card",
     locale: "zh_TW",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "ZJ Card - 奇蹟卡",
-    description: "全方位超商卡片管理與加密同步工具",
+    title: "ZJ Card 奇蹟卡｜實體禮物卡雲端卡包",
+    description: "掃描 7-11、全家禮物卡條碼存到手機，加密同步到你的 Google Drive。",
   },
   verification: {
     google: "google2724af9db4dd6e10",

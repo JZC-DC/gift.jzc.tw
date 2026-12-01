@@ -1,5 +1,13 @@
 # 更新日誌 (Changelog)
 
+## [2.39.0] - 2026-12-01
+### 🌐 官網首頁與 SEO / GEO
+- **首頁改為官網**：未登入時 gift.jzc.tw 顯示完整的產品介紹（功能、三步驟、安全與隱私、常見問題），頁面上就能用 Google 登入；已登入的使用者仍直接進入卡包。
+- **股東紀念品教學頁**：新增 `/shareholder-gift-cards`，說明如何把股東會紀念品的 7-11、全家禮物卡轉成雲端版本（6 個步驟、掃描小技巧、注意事項與常見問題）。
+- **結構化資料**：首頁加入 WebSite、Organization、WebApplication 與 FAQPage；教學頁加入 Article、HowTo、FAQPage 與麵包屑，頁面文字與結構化資料共用同一份內容。
+- **給搜尋引擎與 AI**：新增 `robots.txt`、`sitemap.xml`、`llms.txt` 與社群分享圖 (Open Graph)，App 頁面 (`/dashboard`、`/scan`、`/settings`) 不收錄。
+- PWA 從主畫面開啟時直接進入卡包 (`start_url` 改為 `/dashboard`，未登入會回到首頁)。
+
 ## [2.38.0] - 2026-12-01
 ### ✂️ 移除自訂商家，只保留 7-11 與全家
 - 掃描頁只剩「7-11」與「全家」兩個商家，拿掉「＋ 自訂」按鈕與輸入框。
