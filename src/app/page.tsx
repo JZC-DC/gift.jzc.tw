@@ -1,106 +1,385 @@
-"use client";
-
-import { signIn } from "next-auth/react";
-import { useAuthStore } from "@/store/useAuthStore";
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import Image from "next/image";
+import type { Metadata } from "next";
 import Link from "next/link";
+import {
+  ScanBarcode, Cloud, Wallet, Maximize2, Trash2, Layers, ArrowRight, Check, X,
+  Smartphone, Laptop, RotateCcw, Gift, HeartHandshake, Coffee,
+} from "lucide-react";
+import SiteHeader from "@/components/landing/SiteHeader";
+import SiteFooter from "@/components/landing/SiteFooter";
+import LoginButton from "@/components/landing/LoginButton";
+import RedirectIfAuthed from "@/components/landing/RedirectIfAuthed";
+import ScanDemo from "@/components/landing/ScanDemo";
+import BeforeAfter from "@/components/landing/BeforeAfter";
+import GiftCalculator from "@/components/landing/GiftCalculator";
+import SecurityFlow from "@/components/landing/SecurityFlow";
+import FaqTabs from "@/components/landing/FaqTabs";
+import { FakeBars } from "@/components/landing/CardMock";
+import JsonLd from "@/components/landing/JsonLd";
+import {
+  SITE_URL, SITE_NAME, SITE_NAME_ZH, SITE_DESCRIPTION, SITE_KEYWORDS,
+  FAQ_GROUPS, ALL_FAQ, HOW_STEPS, GITHUB_URL, AUTHOR_URL, LINE_URL, SUPPORT_URL,
+} from "@/lib/site";
 import { VERSION } from "@/constants/version";
 
+/**
+ * 官網首頁 (v2.39.0)
+ * 未登入：宣傳官網 (伺服器端渲染，互動區塊為用戶端元件)
+ * 已登入：middleware 與 RedirectIfAuthed 直接導向 /dashboard
+ * 說明性文字集中在常見問題 (FAQPage 結構化資料)，畫面以圖像與互動為主。
+ */
+
+export const metadata: Metadata = {
+  title: { absolute: "ZJ Card 奇蹟卡｜實體禮物卡雲端卡包・7-11 全家禮物卡管理" },
+  description: SITE_DESCRIPTION,
+  keywords: SITE_KEYWORDS,
+  alternates: { canonical: "/" },
+};
+
+const STATS = [
+  { big: "$0", small: "完全免費・無廣告" },
+  { big: "2", small: "7-11・全家禮物卡" },
+  { big: "256", small: "位元 AES 加密" },
+  { big: "0", small: "筆個資留在我們這" },
+];
+
+const COMPARE = [
+  { label: "隨身攜帶", paper: "一疊卡塞皮夾", zj: "一支手機" },
+  { label: "剩多少錢", paper: "要自己記", zj: "總餘額自動加總" },
+  { label: "掉了怎麼辦", paper: "就沒了", zj: "雲端有備份" },
+  { label: "換手機", paper: "—", zj: "登入就同步" },
+  { label: "分類整理", paper: "混在一起", zj: "依商家切換" },
+];
+
+function Bento({ className = "", title, line, children }: { className?: string; title: string; line: string; children: React.ReactNode }) {
+  return (
+    <article className={`group relative flex flex-col overflow-hidden rounded-[2rem] border border-slate-100 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${className}`}>
+      <div className="flex flex-1 items-center justify-center py-4">{children}</div>
+      <h3 className="text-lg font-black">{title}</h3>
+      <p className="mt-1 text-sm text-slate-500">{line}</p>
+    </article>
+  );
+}
+
 export default function Home() {
-  const router = useRouter();
-  const { user, loading } = useAuthStore();
-  const [isLoggingIn, setIsLoggingIn] = useState(false);
-
-  // 如果已經登入，直接跳轉到 Dashboard
-  useEffect(() => {
-    if (!loading && user) {
-      router.replace("/dashboard");
-    }
-  }, [user, loading, router]);
-
-  const handleGoogleLogin = async () => {
-    try {
-      setIsLoggingIn(true);
-      // 使用 NextAuth 的 signIn，會自動去跑我們在 auth.ts 設定好的流程
-      await signIn("google", { callbackUrl: "/dashboard" });
-    } catch (error) {
-      console.error("登入失敗:", error);
-      alert("登入過程中發生錯誤，請稍後再試。");
-      setIsLoggingIn(false);
-    }
+  const appLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": `${SITE_URL}/#website`,
+        url: SITE_URL,
+        name: SITE_NAME,
+        alternateName: [SITE_NAME_ZH, "奇蹟卡"],
+        inLanguage: "zh-TW",
+        publisher: { "@id": `${SITE_URL}/#org` },
+      },
+      {
+        "@type": "Organization",
+        "@id": `${SITE_URL}/#org`,
+        name: "JZC Design",
+        url: AUTHOR_URL,
+        logo: `${SITE_URL}/logo.png`,
+        email: "admin@jzc.tw",
+        sameAs: [GITHUB_URL, LINE_URL, SUPPORT_URL],
+      },
+      {
+        "@type": "WebApplication",
+        "@id": `${SITE_URL}/#app`,
+        name: SITE_NAME_ZH,
+        alternateName: SITE_NAME,
+        url: SITE_URL,
+        description: SITE_DESCRIPTION,
+        applicationCategory: "FinanceApplication",
+        operatingSystem: "iOS, Android, Windows, macOS（瀏覽器 / PWA）",
+        browserRequirements: "需要支援相機的現代瀏覽器",
+        softwareVersion: VERSION,
+        inLanguage: "zh-TW",
+        isAccessibleForFree: true,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "TWD" },
+        featureList: [
+          "掃描 7-11 禮物卡條碼",
+          "掃描全家禮物卡卡號與密碼雙條碼",
+          "批量掃描多張禮物卡",
+          "禮物卡餘額記錄與總餘額統計",
+          "結帳時全螢幕出示條碼",
+          "AES-256-GCM 加密同步至使用者自己的 Google Drive",
+          "回收桶",
+          "可安裝為 PWA",
+        ],
+        publisher: { "@id": `${SITE_URL}/#org` },
+      },
+      {
+        "@type": "HowTo",
+        name: "如何把實體禮物卡存到手機",
+        step: HOW_STEPS.map((s, i) => ({ "@type": "HowToStep", position: i + 1, name: s.title, text: s.body })),
+      },
+      {
+        "@type": "FAQPage",
+        "@id": `${SITE_URL}/#faq`,
+        mainEntity: ALL_FAQ.map((f) => ({
+          "@type": "Question",
+          name: f.q,
+          acceptedAnswer: { "@type": "Answer", text: f.a },
+        })),
+      },
+    ],
   };
 
-  if (loading) return null;
-
   return (
-    <main className="flex-1 flex flex-col items-center justify-center p-6 min-h-[100dvh] bg-slate-50 text-slate-900 relative overflow-hidden">
-      
-      {/* 裝飾背景 - 綠色系 */}
-      <div className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] bg-[#34DA4F]/10 rounded-full blur-[100px] pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40vw] h-[40vw] bg-[#5CF777]/5 rounded-full blur-[80px] pointer-events-none" />
+    <div className="flex min-h-[100dvh] flex-col bg-slate-50 text-slate-900">
+      <RedirectIfAuthed />
+      <JsonLd data={appLd} />
+      <SiteHeader />
 
-      <div className="z-10 flex flex-col items-center w-full max-w-sm gap-12 text-center">
-        
-        <div className="flex flex-col items-center">
-          <div className="w-24 h-24 rounded-[2rem] flex items-center justify-center mb-8 shadow-2xl relative overflow-hidden bg-white border border-slate-100 p-3">
-             <Image 
-               src="/logo.png" 
-               alt="SGCM Logo" 
-               width={80}
-               height={80}
-               priority
-               className="w-full h-full object-contain rounded-2xl"
-             />
+      <main className="flex-1 overflow-x-hidden">
+        {/* Hero */}
+        <section className="relative">
+          <div className="pointer-events-none absolute left-[-10%] top-[-20%] h-[50vw] w-[50vw] rounded-full bg-[#34DA4F]/10 blur-[100px]" aria-hidden="true" />
+          <div className="mx-auto grid max-w-6xl items-center gap-16 px-4 pb-16 pt-10 md:grid-cols-[1.1fr_1fr] md:px-6 md:pb-24 md:pt-16">
+            <div className="relative space-y-7">
+              <p className="inline-flex items-center gap-2 rounded-full border border-[#34DA4F]/20 bg-[#34DA4F]/10 px-3 py-1 text-xs font-black text-[#0EBE2C]">
+                <Gift size={14} aria-hidden="true" /> 7-11 禮物卡・全家禮物卡・股東紀念品
+              </p>
+              <h1 className="text-[2.6rem] font-black leading-[1.12] tracking-tight md:text-6xl">
+                實體禮物卡，
+                <br />
+                <span className="bg-gradient-to-r from-[#0EBE2C] to-[#34DA4F] bg-clip-text text-transparent">一掃變成雲端卡包</span>
+              </h1>
+              <p className="max-w-md text-lg font-bold text-slate-500">
+                掃卡背條碼 → 存進手機 → 結帳出示。
+                <br className="hidden sm:block" />
+                免費、免下載、加密存在你的 Google Drive。
+              </p>
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <LoginButton />
+                <Link
+                  href="/shareholder-gift-cards"
+                  className="flex items-center justify-center gap-2 rounded-3xl border border-slate-200 bg-white px-6 py-4 font-black text-slate-700 transition-all hover:border-slate-300 active:scale-95"
+                >
+                  股東紀念品怎麼轉？ <ArrowRight size={18} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+            <ScanDemo />
           </div>
-          <h1 className="text-3xl font-black tracking-tight text-slate-900 relative">
-            ZJ Card - 奇蹟卡
-          </h1>
-          <p className="text-sm text-slate-400 mt-3 font-bold uppercase tracking-widest">
-            Smart Card Manager
-          </p>
-        </div>
+        </section>
 
-        <div className="w-full space-y-6 pt-4">
-          <button 
-            onClick={handleGoogleLogin}
-            disabled={isLoggingIn}
-            className="w-full bg-white text-slate-900 font-black rounded-3xl py-5 flex items-center justify-center gap-4 transition-all hover:bg-slate-50 active:scale-95 shadow-xl shadow-slate-900/10 disabled:opacity-50 group border border-slate-100"
-          >
-            {isLoggingIn ? (
-              "身分驗證中..."
-            ) : (
-              <>
-                <svg className="w-6 h-6" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
-                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-                </svg>
-                <span>使用 Google 帳號登入</span>
-              </>
-            )}
-          </button>
-        </div>
+        {/* 數字列 */}
+        <section className="border-y border-slate-100 bg-white">
+          <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-y-6 px-4 py-8 md:grid-cols-4 md:px-6">
+            {STATS.map((s) => (
+              <div key={s.small} className="text-center">
+                <dt className="text-xs font-bold text-slate-400">{s.small}</dt>
+                <dd className="order-first text-4xl font-black tracking-tight text-slate-900 md:text-5xl">{s.big}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-      </div>
+        {/* 以前 vs 現在 */}
+        <section className="px-4 py-20 md:px-6">
+          <h2 className="text-center text-3xl font-black tracking-tight md:text-4xl">抽屜裡那疊禮物卡，換個地方住</h2>
+          <p className="mt-3 text-center font-bold text-slate-400">點一下切換看看</p>
+          <div className="mt-10">
+            <BeforeAfter />
+          </div>
+        </section>
 
-      {/* 底部隱私條款提示 - 改為標準 Link 以利 Google 爬蟲掃描 */}
-      <div className="absolute bottom-10 left-0 w-full text-center px-6 z-20">
-         <div className="flex flex-col items-center gap-2">
-            ZJ Card • 奇蹟卡 <span className="text-[10px] text-slate-300 ml-1 font-black align-top">{VERSION}</span>
-           <p className="text-[10px] text-slate-300 font-bold leading-relaxed max-w-xs mx-auto">
-             登入即代表您同意本程式之 
-             <Link href="/privacy" className="text-slate-400 underline underline-offset-4 ml-1 hover:text-[#34DA4F] transition-colors">
-                隱私權政策與使用者條約
-             </Link>
-           </p>
-           <p className="text-[10px] text-slate-200 font-medium">
-             本程式不保存個資，數據經 AES-256 加密存儲於您 Google Drive 的隱藏空間。
-           </p>
-         </div>
-      </div>
-    </main>
+        {/* 功能 Bento */}
+        <section id="features" className="scroll-mt-20 bg-white px-4 py-20 md:px-6">
+          <div className="mx-auto max-w-6xl">
+            <h2 className="text-center text-3xl font-black tracking-tight md:text-4xl">一支手機，管好所有禮物卡</h2>
+            <div className="mt-12 grid gap-4 md:grid-cols-3 md:grid-rows-2">
+              <Bento className="md:row-span-2 bg-gradient-to-b from-white to-[#34DA4F]/5" title="掃描條碼，自動建卡" line="卡號＋密碼一次讀，全家雙條碼自動分辨">
+                <div className="relative w-full max-w-[220px] rounded-2xl bg-white p-4 shadow-lg ring-1 ring-slate-100">
+                  <ScanBarcode className="absolute -right-3 -top-3 rounded-xl bg-[#34DA4F] p-1.5 text-white shadow-lg" size={34} aria-hidden="true" />
+                  <div className="rounded-md bg-[#34DA4F]/15 p-1"><FakeBars seed={3} className="h-10" /></div>
+                  <p className="mt-1 text-[10px] font-black text-[#0EBE2C]">✓ 卡號</p>
+                  <div className="mt-2 rounded-md bg-[#34DA4F]/15 p-1"><FakeBars seed={9} className="h-10" /></div>
+                  <p className="mt-1 text-[10px] font-black text-[#0EBE2C]">✓ 密碼</p>
+                </div>
+              </Bento>
+              <Bento title="批量掃描" line="同商家、同面額一張接一張">
+                <div className="relative h-20 w-36" aria-hidden="true">
+                  {[0, 1, 2, 3].map((i) => (
+                    <span key={i} className="absolute h-16 w-28 rounded-xl border border-slate-200 bg-white shadow transition-transform duration-500 group-hover:translate-x-[var(--dx)]" style={{ left: i * 6, top: i * 4, ["--dx" as string]: `${i * 10}px` }} />
+                  ))}
+                  <span className="absolute -right-2 -top-2 rounded-full bg-slate-900 px-2.5 py-1 text-xs font-black text-white"><Layers size={12} className="mr-1 inline" />×24</span>
+                </div>
+              </Bento>
+              <Bento title="餘額一目了然" line="面額快選，點金額就能改">
+                <div className="w-full max-w-[220px] space-y-2" aria-hidden="true">
+                  <div className="flex gap-1.5">
+                    {[35, 50, 100, 200].map((f) => (
+                      <span key={f} className={`flex-1 rounded-lg py-1.5 text-center text-xs font-black ${f === 100 ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-500"}`}>${f}</span>
+                    ))}
+                  </div>
+                  {[{ m: "7-11", v: 72, c: "bg-[#34DA4F]", n: "$1,200" }, { m: "全家", v: 45, c: "bg-sky-400", n: "$750" }].map((b) => (
+                    <div key={b.m} className="flex items-center gap-2 text-[10px] font-black text-slate-500">
+                      <span className="w-8">{b.m}</span>
+                      <span className="h-3 flex-1 overflow-hidden rounded-full bg-slate-100"><span className={`block h-full rounded-full ${b.c} transition-all duration-700 group-hover:w-full`} style={{ width: `${b.v}%` }} /></span>
+                      <span className="w-12 text-right">{b.n}</span>
+                    </div>
+                  ))}
+                </div>
+              </Bento>
+              <Bento title="結帳全螢幕條碼" line="點一下放大，店員好掃">
+                <div className="flex items-center gap-3" aria-hidden="true">
+                  <span className="rounded-xl bg-white p-2 shadow ring-1 ring-slate-100"><FakeBars seed={5} className="h-6 w-16" /></span>
+                  <Maximize2 className="text-[#34DA4F] transition-transform group-hover:scale-125" size={22} />
+                  <span className="rounded-xl bg-white p-3 shadow-lg ring-1 ring-slate-100 transition-transform group-hover:scale-110"><FakeBars seed={5} className="h-12 w-28" /></span>
+                </div>
+              </Bento>
+              <Bento title="跨裝置同步・回收桶" line="換手機登入就回來，誤刪可還原">
+                <div className="flex items-center gap-3 text-slate-400" aria-hidden="true">
+                  <Smartphone size={30} />
+                  <span className="h-0.5 w-6 bg-[#34DA4F]" />
+                  <span className="rounded-2xl bg-[#34DA4F]/10 p-3 text-[#0EBE2C]"><Cloud size={30} /></span>
+                  <span className="h-0.5 w-6 bg-[#34DA4F]" />
+                  <Laptop size={30} />
+                  <span className="ml-2 flex items-center gap-1 rounded-xl bg-slate-100 px-2 py-1.5 text-slate-500"><Trash2 size={16} /><RotateCcw size={14} className="text-[#0EBE2C] transition-transform group-hover:-rotate-180" /></span>
+                </div>
+              </Bento>
+            </div>
+          </div>
+        </section>
+
+        {/* 三步驟 */}
+        <section className="px-4 py-20 md:px-6">
+          <div className="mx-auto max-w-5xl">
+            <h2 className="text-center text-3xl font-black tracking-tight md:text-4xl">3 步驟開始</h2>
+            <ol className="relative mt-12 grid gap-8 md:grid-cols-3">
+              <span className="absolute left-[16%] right-[16%] top-8 hidden h-1 rounded-full bg-gradient-to-r from-[#34DA4F]/20 via-[#34DA4F] to-[#34DA4F]/20 md:block" aria-hidden="true" />
+              {HOW_STEPS.map((s, i) => {
+                const Icon = [Smartphone, ScanBarcode, Wallet][i];
+                return (
+                  <li key={s.title} className="relative flex flex-col items-center text-center">
+                    <span className="relative flex h-16 w-16 items-center justify-center rounded-3xl bg-slate-900 text-[#5CF777] shadow-xl">
+                      <Icon size={28} aria-hidden="true" />
+                      <span className="absolute -right-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full bg-[#34DA4F] text-xs font-black text-white">{i + 1}</span>
+                    </span>
+                    <h3 className="mt-5 text-lg font-black">{s.title}</h3>
+                    <p className="mt-1 max-w-[16rem] text-sm text-slate-500">{s.body}</p>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </section>
+
+        {/* 股東紀念品試算 */}
+        <section id="shareholder" className="scroll-mt-20 bg-gradient-to-b from-white to-slate-50 px-4 py-20 md:px-6">
+          <div className="mx-auto max-w-5xl">
+            <p className="text-center text-xs font-black uppercase tracking-[0.3em] text-[#34DA4F]">Shareholder Gifts</p>
+            <h2 className="mt-3 text-center text-3xl font-black tracking-tight md:text-4xl">股東紀念品禮物卡，算算看</h2>
+            <p className="mt-3 text-center font-bold text-slate-400">拖拉張數、選面額，看整疊紀念品卡轉成雲端後的樣子</p>
+            <div className="mt-10">
+              <GiftCalculator />
+            </div>
+            <div className="mt-6 text-center">
+              <Link href="/shareholder-gift-cards" className="inline-flex items-center gap-2 font-black text-[#0EBE2C] hover:underline">
+                股東紀念品轉雲端完整教學 <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* 安全 */}
+        <section id="security" className="scroll-mt-20 px-4 py-20 md:px-6">
+          <div className="mx-auto max-w-5xl">
+            <h2 className="text-center text-3xl font-black tracking-tight md:text-4xl">卡號和密碼，只有你看得到</h2>
+            <p className="mt-3 text-center font-bold text-slate-400">資料怎麼走，一張圖看懂</p>
+            <div className="mt-10">
+              <SecurityFlow />
+            </div>
+            <p className="mt-6 text-center text-sm text-slate-400">
+              <Link href="/privacy" className="font-bold text-slate-600 underline underline-offset-4">隱私權政策</Link>
+              {" · "}
+              <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-slate-600 underline underline-offset-4">原始碼公開於 GitHub</a>
+            </p>
+          </div>
+        </section>
+
+        {/* 比較表 */}
+        <section className="bg-white px-4 py-20 md:px-6">
+          <div className="mx-auto max-w-3xl">
+            <h2 className="text-center text-3xl font-black tracking-tight md:text-4xl">實體卡 vs ZJ Card</h2>
+            <div className="mt-10 overflow-hidden rounded-[2rem] border border-slate-100">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-slate-50 text-xs font-black text-slate-400">
+                    <th scope="col" className="p-4 text-left"></th>
+                    <th scope="col" className="p-4">實體卡</th>
+                    <th scope="col" className="bg-[#34DA4F]/10 p-4 text-[#0EBE2C]">ZJ Card</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {COMPARE.map((r) => (
+                    <tr key={r.label} className="border-t border-slate-100">
+                      <th scope="row" className="p-4 text-left font-black">{r.label}</th>
+                      <td className="p-4 text-center text-slate-400">
+                        <X size={16} className="mx-auto mb-1 text-rose-400" aria-hidden="true" />
+                        {r.paper}
+                      </td>
+                      <td className="bg-[#34DA4F]/5 p-4 text-center font-bold text-slate-700">
+                        <Check size={16} className="mx-auto mb-1 text-[#34DA4F]" aria-hidden="true" />
+                        {r.zj}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section id="faq" className="scroll-mt-20 px-4 py-20 md:px-6">
+          <div className="mx-auto max-w-3xl">
+            <h2 className="text-center text-3xl font-black tracking-tight md:text-4xl">常見問題</h2>
+            <p className="mt-3 text-center font-bold text-slate-400">{ALL_FAQ.length} 個問題，分類找答案</p>
+            <div className="mt-10">
+              <FaqTabs groups={FAQ_GROUPS} />
+            </div>
+          </div>
+        </section>
+
+        {/* 贊助 */}
+        <section id="support" className="scroll-mt-20 px-4 pb-16 md:px-6">
+          <div className="relative mx-auto grid max-w-5xl items-center gap-8 overflow-hidden rounded-[2.5rem] bg-slate-900 p-8 text-white md:grid-cols-[auto_1fr_auto] md:p-10">
+            <div className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full bg-rose-500/20 blur-3xl" aria-hidden="true" />
+            <span className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-white/5 text-rose-400 ring-1 ring-white/10">
+              <HeartHandshake size={40} className="zj-float" aria-hidden="true" />
+            </span>
+            <div className="relative text-center md:text-left">
+              <p className="text-xs font-black uppercase tracking-[0.3em] text-rose-300">Support</p>
+              <h2 className="mt-2 text-2xl font-black md:text-3xl">喜歡 ZJ Card？請開發者喝杯咖啡</h2>
+              <p className="mt-2 text-sm text-slate-400">ZJ Card 是非營利的公益開源專案，免費、無廣告。維護與持續開發需要一點成本，你的小額支持是最大的鼓勵。</p>
+            </div>
+            <a
+              href={SUPPORT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="relative flex items-center justify-center gap-2 rounded-3xl bg-gradient-to-r from-pink-500 to-rose-600 px-7 py-4 font-black text-white shadow-[0_10px_30px_rgba(244,63,94,0.35)] transition-all hover:shadow-[0_15px_40px_rgba(244,63,94,0.45)] active:scale-95"
+            >
+              <Coffee size={20} aria-hidden="true" /> 到 Ko-fi 贊助
+            </a>
+          </div>
+        </section>
+
+        {/* CTA */}
+        <section className="px-4 pb-20 md:px-6">
+          <div className="relative mx-auto flex max-w-5xl flex-col items-center gap-6 overflow-hidden rounded-[3rem] bg-gradient-to-br from-[#5CF777] via-[#34DA4F] to-[#0EBE2C] px-6 py-14 text-center text-white shadow-2xl shadow-[#34DA4F]/30">
+            <div className="zj-float pointer-events-none absolute -left-6 top-6 h-16 w-24 rotate-[-15deg] rounded-xl bg-white/20" aria-hidden="true" />
+            <div className="zj-float pointer-events-none absolute -right-4 bottom-8 h-16 w-24 rotate-[12deg] rounded-xl bg-white/20 [animation-delay:1.5s]" aria-hidden="true" />
+            <h2 className="relative text-3xl font-black tracking-tight md:text-4xl">現在就把禮物卡收進手機</h2>
+            <p className="relative max-w-xl font-bold text-white/90">免費・免下載・免註冊</p>
+            <LoginButton variant="light" className="relative" />
+          </div>
+        </section>
+      </main>
+
+      <SiteFooter />
+    </div>
   );
 }

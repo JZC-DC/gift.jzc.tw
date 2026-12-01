@@ -57,3 +57,44 @@ body {
 #reader-video a {
   display: none !important;
 }
+
+/* ── 官網動畫 (v2.39.0) ───────────────────────────── */
+@keyframes zj-scanline {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(var(--scan-distance, 120px)); }
+}
+@keyframes zj-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+@keyframes zj-packet {
+  0% { left: 0%; opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+@keyframes zj-packet-y {
+  0% { top: 0%; opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { top: 100%; opacity: 0; }
+}
+@keyframes zj-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes zj-fly {
+  0% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(150px) scale(0.35); opacity: 0; }
+}
+.zj-scanline { animation: zj-scanline 1.6s ease-in-out infinite; }
+.zj-float { animation: zj-float 5s ease-in-out infinite; }
+.zj-packet { animation: zj-packet 2.4s linear infinite; }
+.zj-packet-y { animation: zj-packet-y 2.4s linear infinite; }
+.zj-pop { animation: zj-pop 0.45s ease-out both; }
+.zj-fly { animation: zj-fly 0.6s ease-in forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .zj-scanline, .zj-float, .zj-packet, .zj-packet-y, .zj-pop, .zj-fly { animation: none !important; }
+}
