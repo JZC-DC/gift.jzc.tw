@@ -10,6 +10,8 @@ interface ScannerOverlayProps {
   onFinish?: () => void;
   amount?: number | "";
   sessionCards?: any[];
+  /** v2.37.3 全家：卡號與密碼要同時入鏡，不提供跳過密碼 */
+  pairMode?: boolean;
 }
 
 export default function ScannerOverlay({ 
@@ -18,7 +20,8 @@ export default function ScannerOverlay({
   onSkipSecondary, 
   onFinish,
   amount,
-  sessionCards = []
+  sessionCards = [],
+  pairMode = false,
 }: ScannerOverlayProps) {
   return (
     <div className="absolute inset-0 pointer-events-none flex flex-col overflow-hidden">
@@ -41,8 +44,8 @@ export default function ScannerOverlay({
              <div className="bg-black/40 backdrop-blur-xl border border-white/10 px-5 py-2 rounded-full flex items-center gap-3">
                 <div className={`w-2 h-2 rounded-full ${scanState === "success" || scanState === "cooldown" ? "bg-[#34DA4F]" : "bg-[#34DA4F] animate-pulse"}`} />
                 <span className="text-white font-black text-[10px] tracking-[0.2em] uppercase">
-                  {scanState === "scanning-a" ? "等待卡號" : 
-                   scanState === "scanning-b" ? "等待密碼" : 
+                  {scanState === "scanning-a" ? (pairMode ? "讓兩個條碼都入鏡" : "等待卡號") : 
+                   scanState === "scanning-b" ? (pairMode ? "再讓另一個條碼入鏡" : "等待密碼") : 
                    scanState === "success" || scanState === "cooldown" ? "記錄成功" : "準備中"}
                 </span>
              </div>
@@ -85,7 +88,7 @@ export default function ScannerOverlay({
        {/* 底部功能與 Session 列表 (v1.12.0 核心) */}
        <div className="z-30 pointer-events-auto mt-auto pb-safe">
           {/* 中間輔助按鈕 */}
-          {scanState === "scanning-b" && (
+          {scanState === "scanning-b" && !pairMode && (
             <div className="px-10 pb-4">
                <button 
                  onClick={onSkipSecondary}

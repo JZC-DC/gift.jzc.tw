@@ -14,12 +14,12 @@ export interface ScannerProfile {
   secondaryValidator: (text: string, primary: string) => boolean;
   vibrationPattern: number | number[];
   /**
-   * v2.37.1 全家專用：卡號與密碼格式相同，同一畫面掃到兩個時依卡片方向判斷卡號，
-   * 並在掃描結果沒有可信度欄位時視為可信 (由嚴格的格式驗證把關)。其他商家不啟用，掃描行為維持原樣。
+   * v2.37.3 掃描引擎：預設 Quagga；全家改用 zxing (讀取 Code 39 的成功率較高)，
+   * 並且同一畫面必須同時讀到卡號與密碼兩個條碼才記錄。
    */
-  sameFormatPair?: boolean;
-  /** v2.37.2 全家專用：相機用較高解析度、定位不縮小取樣，讓細長的 Code 39 讀得出來 */
-  highResolution?: boolean;
+  engine?: "zxing";
+  /** zxing 要讀的條碼格式 */
+  zxingFormats?: string[];
 }
 
 const FAMILYMART_CODE = /^[A-Z]\d{15}$/;
@@ -38,14 +38,14 @@ export const SCANNER_PROFILES: Record<string, ScannerProfile> = {
   },
   // v2.37.1 全家禮物卡：背面上下兩個 Code 39 條碼，格式都是「1 個英文字母 + 15 位數字」。
   // 上面的是卡號 (下方印的卡號去掉 - 就是條碼內容)，下面的是密碼，兩者格式相同，
-  // 同一畫面掃到兩個時依卡片方向判斷 (見 lib/barcodeOrder.ts)。
+  // 依條碼的讀取方向判斷卡片上方，上面那個是卡號 (見 lib/barcodeOrder.ts)。
   "全家": {
     id: "全家",
     name: "全家禮物卡",
     readers: ["code_39_reader"],
     isDualModeDefault: true,
-    sameFormatPair: true,
-    highResolution: true,
+    engine: "zxing",
+    zxingFormats: ["Code39"],
     primaryValidator: (text) => FAMILYMART_CODE.test(text),
     secondaryValidator: (text, primary) => text !== primary && FAMILYMART_CODE.test(text),
     vibrationPattern: [60, 100, 60],

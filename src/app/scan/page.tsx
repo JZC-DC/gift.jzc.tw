@@ -243,14 +243,16 @@ export default function ScanPage() {
                     <div>
                        <h3 className="font-black text-slate-800 text-sm">智慧雙條碼模式</h3>
                        <p className="text-[10px] text-slate-400 mt-1 font-bold italic">
-                          {activeProfile.id === "Generic" ? "自訂掃描模式" : "自動識別卡號與密碼"}
+                          {activeProfile.engine === "zxing" ? "卡號與密碼一次掃進去，卡片離鏡頭約 20 公分" : activeProfile.id === "Generic" ? "自訂掃描模式" : "自動識別卡號與密碼"}
                        </p>
                     </div>
+                    {/* v2.37.3 全家一定要掃卡號與密碼，開關固定開啟 */}
                     <button 
                       onClick={toggleDualMode}
-                      className={`w-14 h-8 rounded-full transition-all relative ${isDualMode ? 'bg-[#34DA4F]' : 'bg-slate-200'}`}
+                      disabled={activeProfile.engine === "zxing"}
+                      className={`w-14 h-8 rounded-full transition-all relative disabled:opacity-60 ${isDualMode || activeProfile.engine === "zxing" ? 'bg-[#34DA4F]' : 'bg-slate-200'}`}
                     >
-                       <div className={`absolute top-1 left-1 w-6 h-6 bg-white rounded-full transition-transform shadow-md ${isDualMode ? 'translate-x-6' : 'translate-x-0'}`} />
+                       <div className={`absolute top-1 left-1 w-6 h-6 bg-white rounded-full transition-transform shadow-md ${isDualMode || activeProfile.engine === "zxing" ? 'translate-x-6' : 'translate-x-0'}`} />
                     </button>
                  </div>
               </div>
@@ -278,6 +280,7 @@ export default function ScanPage() {
          onFinish={handleFinish}
          amount={amount}
          sessionCards={sessionCards}
+         pairMode={activeProfile.engine === "zxing"}
        />
        {scanState === "error" && (
           <div className="absolute inset-0 z-[70] bg-slate-900 flex flex-col items-center justify-center p-8 text-center">

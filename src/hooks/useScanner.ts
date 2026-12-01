@@ -2,13 +2,8 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import { ScannerProfile } from "@/constants/scannerProfiles";
-import { orderByCardPosition } from "@/lib/barcodeOrder";
-
-// Quagga2 的結果沒有 confidence 欄位 (v2.37.1)
-// 全家 (sameFormatPair)：沒有時視為可信，由嚴格的格式驗證把關。
-// 其他商家 (7-11、通用)：回傳 NaN，與原本 undefined 的比較結果完全相同，行為不變。
-export const confidenceOf = (r: any, profile: ScannerProfile): number =>
-  r?.codeResult?.confidence ?? (profile.sameFormatPair ? 1 : NaN);
+import { pickCardAndPin, type ZxingHit } from "@/lib/barcodeOrder";
+import { startZxingCamera, type ZxingCamera } from "@/lib/zxingCamera";
 
 export type ScanState = "idle" | "scanning-a" | "scanning-b" | "success" | "error" | "duplicate" | "loading" | "cooldown";
 
@@ -28,6 +23,8 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
   const isMounted = useRef(true);
   const isProcessing = useRef(false);
   const quaggaLibRef = useRef<any>(null);
+  // v2.37.3 全家使用 zxing 掃描引擎
+  const zxingRef = useRef<ZxingCamera | null>(null);
 
   const scanStateRef = useRef<ScanState>("idle");
   const isDualModeRef = useRef(profile.isDualModeDefault);
@@ -59,6 +56,12 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
 
   const stopScanning = useCallback(async () => {
     isProcessing.current = false;
+    if (zxingRef.current) {
+      zxingRef.current.stop();
+      zxingRef.current = null;
+      if (isMounted.current) setScanStateSync("idle");
+      return;
+    }
     const Quagga = quaggaLibRef.current;
     if (!Quagga) return;
     try {
@@ -94,7 +97,7 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
     if (isProcessing.current || !isMounted.current) return;
     if (currentScanState === "cooldown" || currentScanState === "success") return;
 
-    const results = (Array.isArray(result) ? result : [result]).filter((r: any) => r?.codeResult?.code);
+    const results = Array.isArray(result) ? result : [result];
     if (results.length === 0) return;
 
     const currentData = dataRef.current;
@@ -103,29 +106,13 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
 
     // v2.13.0 使用 Profile 進行動態識別
     for (const r of results) {
-      if (confidenceOf(r, currentProfile) < 0.6) continue;
+      if (r.codeResult.confidence < 0.6) continue;
       const text = r.codeResult.code as string;
       
       if (currentProfile.primaryValidator(text)) {
         foundPrimary = text;
       } else if (currentProfile.secondaryValidator(text, currentData.primary || "")) {
         foundSecondary = text;
-      }
-    }
-
-    // v2.37.1 卡號與密碼格式相同 (例如全家)：同一畫面有兩個不同的條碼時，依卡片方向決定哪個是卡號
-    if (currentProfile.sameFormatPair && !currentData.primary) {
-      const samePattern = results.filter((r: any) => confidenceOf(r, currentProfile) >= 0.6 && currentProfile.primaryValidator(r.codeResult.code));
-      const distinct = samePattern.filter((r: any, i: number) => samePattern.findIndex((o: any) => o.codeResult.code === r.codeResult.code) === i);
-      if (distinct.length === 2) {
-        const ordered = orderByCardPosition(
-          { ...distinct[0], direction: distinct[0].codeResult.direction },
-          { ...distinct[1], direction: distinct[1].codeResult.direction },
-        );
-        if (ordered && currentProfile.secondaryValidator(ordered[1].codeResult.code, ordered[0].codeResult.code)) {
-          foundPrimary = ordered[0].codeResult.code;
-          foundSecondary = ordered[1].codeResult.code;
-        }
       }
     }
 
@@ -140,23 +127,7 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
       return;
     }
 
-    // v2.37.2 全家：已有卡號、等待密碼時，畫面裡常同時有卡號條碼 (兩者格式相同)，
-    // 要在所有結果中找「不是卡號」的那一個，而不是只看第一個結果
-    if (currentProfile.sameFormatPair && currentData.primary && !currentData.secondary) {
-      if (!currentIsDualMode) return;
-      const pin = results.find((r: any) =>
-        confidenceOf(r, currentProfile) >= 0.6 && currentProfile.secondaryValidator(r.codeResult.code, currentData.primary as string));
-      if (!pin) return;
-      isProcessing.current = true;
-      triggerVibrate(currentProfile.vibrationPattern);
-      currentData.secondary = pin.codeResult.code;
-      setData({ ...currentData });
-      setScanStateSync("success");
-      setTimeout(startCooldown, 50);
-      return;
-    }
-
-    const firstMatch = results.find((r: any) => confidenceOf(r, currentProfile) >= 0.7);
+    const firstMatch = results.find(r => r.codeResult.confidence >= 0.7);
     if (!firstMatch) return;
     const text = firstMatch.codeResult.code;
 
@@ -185,6 +156,27 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
     }
   }, [setScanStateSync, startCooldown]);
 
+  // v2.37.3 全家：同一畫面必須同時讀到卡號與密碼兩個條碼才記錄，不能只記錄其中一個
+  const handleZxingHits = useCallback((hits: ZxingHit[]) => {
+    if (isProcessing.current || !isMounted.current) return;
+    const state = scanStateRef.current;
+    if (state === "cooldown" || state === "success" || state === "loading") return;
+    const profile = profileRef.current;
+    const pair = pickCardAndPin(hits, profile.primaryValidator);
+    if (pair) {
+      isProcessing.current = true;
+      triggerVibrate(profile.vibrationPattern);
+      dataRef.current = { primary: pair.card, secondary: pair.pin };
+      setData({ primary: pair.card, secondary: pair.pin });
+      setScanStateSync("success");
+      setTimeout(startCooldown, 50);
+      return;
+    }
+    // 只讀到一個：提示讓另一個條碼也入鏡，但不記錄
+    const one = hits.some((h) => profile.primaryValidator(h.text));
+    if (one && state === "scanning-a") setScanStateSync("scanning-b");
+  }, [setScanStateSync, startCooldown]);
+
   const startScanning = useCallback(async () => {
     if (isInitializing.current) return;
     isInitializing.current = true;
@@ -210,6 +202,17 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
     try {
       if (!isMounted.current) return;
 
+      if (profileRef.current.engine === "zxing") {
+        zxingRef.current?.stop();
+        const container = document.getElementById(elementId);
+        if (!container) throw new Error("scanner container missing");
+        const camera = await startZxingCamera(container, profileRef.current.zxingFormats ?? [], handleZxingHits);
+        if (!isMounted.current) { camera.stop(); return; }
+        zxingRef.current = camera;
+        setScanStateSync("scanning-a");
+        return;
+      }
+
       const Quagga = await getQuagga();
       if (!Quagga) throw new Error("Quagga unavailable");
 
@@ -220,15 +223,15 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
           type: "LiveStream",
           target: `#${elementId}`,
           constraints: {
-            width: { ideal: profileRef.current.highResolution ? 1920 : 1280 },
-            height: { ideal: profileRef.current.highResolution ? 1080 : 720 },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
             facingMode: "environment",
           },
         },
-        // v2.37.2 全家的 Code 39 條碼又長又細，用較高解析度且不縮小取樣；其他商家維持原設定
-        locator: profileRef.current.highResolution
-          ? { patchSize: "medium", halfSample: false }
-          : { patchSize: "large", halfSample: true },
+        locator: {
+          patchSize: "large",
+          halfSample: true,
+        },
         numOfWorkers: 2,
         decoder: {
           readers: profileRef.current.readers,
@@ -251,7 +254,7 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
     } finally {
       isInitializing.current = false;
     }
-  }, [elementId, handleDetected, getQuagga, setScanStateSync]);
+  }, [elementId, handleDetected, handleZxingHits, getQuagga, setScanStateSync]);
 
   const skipSecondary = useCallback(() => {
     if (dataRef.current.primary) {
@@ -274,6 +277,8 @@ export function useScanner(elementId: string, profile: ScannerProfile) {
     isMounted.current = true;
     return () => {
       isMounted.current = false;
+      zxingRef.current?.stop();
+      zxingRef.current = null;
       const Q = quaggaLibRef.current;
       if (Q) {
         try { Q.offDetected(); Q.stop(); } catch (_) {}
