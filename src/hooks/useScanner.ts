@@ -2,8 +2,8 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import { ScannerProfile } from "@/constants/scannerProfiles";
-import { pickCardAndPin, type ZxingHit } from "@/lib/barcodeOrder";
-import { startZxingCamera, type ZxingCamera, type ZxingDebug } from "@/lib/zxingCamera";
+import { pickCardAndPin, orderByCardPosition, type ZxingHit } from "@/lib/barcodeOrder";
+import { startZxingCamera, maskCode, type ZxingCamera, type ZxingDebug } from "@/lib/zxingCamera";
 
 export type ScanState = "idle" | "scanning-a" | "scanning-b" | "success" | "error" | "duplicate" | "loading" | "cooldown";
 
@@ -21,6 +21,7 @@ export function useScanner(elementId: string, profile: ScannerProfile, debugMode
   const [debugInfo, setDebugInfo] = useState<ZxingDebug | null>(null);
   const debugModeRef = useRef(debugMode);
   debugModeRef.current = debugMode;
+  const quaggaDebug = useRef<ZxingDebug>({ camera: "", zoom: "", frames: 0, msPerFrame: 0, lastSeen: [], bestPair: 0, error: null });
   
   const dataRef = useRef<BarcodeData>({ primary: null, secondary: null });
   const isInitializing = useRef(false);
@@ -70,6 +71,7 @@ export function useScanner(elementId: string, profile: ScannerProfile, debugMode
     if (!Quagga) return;
     try {
       Quagga.offDetected();
+      Quagga.offProcessed?.();
       await Quagga.stop();
       const container = document.getElementById(elementId);
       if (container) container.innerHTML = "";
@@ -93,6 +95,54 @@ export function useScanner(elementId: string, profile: ScannerProfile, debugMode
     }, 2500);
   }, [setScanStateSync, resetData]);
 
+  // v2.37.5 全家 (Quagga)：Quagga2 的結果沒有 confidence，改以條碼規則把關。
+  // 同一畫面讀到兩個 → 上面的是卡號；只讀到一個 → 先記住當卡號，等另一個 (密碼) 也讀到才記錄。
+  const handleRequireBoth = (results: any[], profile: ScannerProfile) => {
+    const seen: { code: string; y: number; line: { x: number; y: number }[]; direction?: number }[] = [];
+    for (const r of results) {
+      const code = r?.codeResult?.code;
+      if (typeof code !== "string" || !profile.primaryValidator(code)) continue;
+      if (seen.some((s) => s.code === code)) continue;
+      const line = r.line as { x: number; y: number }[] | undefined;
+      const y = line && line.length >= 2 ? (line[0].y + line[1].y) / 2 : 0;
+      seen.push({ code, y, line: line ?? [], direction: r.codeResult.direction });
+    }
+    if (debugModeRef.current && seen.length > 0) {
+      quaggaDebug.current.lastSeen = seen.map((s) => maskCode("Code39", s.code));
+      quaggaDebug.current.bestPair = Math.max(quaggaDebug.current.bestPair, seen.length);
+      setDebugInfo({ ...quaggaDebug.current });
+    }
+    if (seen.length === 0) return;
+
+    const current = dataRef.current;
+    let card: string | null = null;
+    let pin: string | null = null;
+    if (seen.length >= 2) {
+      // 依讀取方向判斷卡片上方 (卡片倒拿也對)；判斷不出來才用畫面上下
+      const [a, b] = orderByCardPosition(seen[0], seen[1]) ?? [...seen].sort((p, q) => p.y - q.y);
+      card = a.code;
+      pin = b.code;
+    } else if (!current.primary) {
+      isProcessing.current = true;
+      triggerVibrate(60);
+      dataRef.current = { primary: seen[0].code, secondary: null };
+      setData({ ...dataRef.current });
+      setScanStateSync("scanning-b");
+      setTimeout(() => { if (isMounted.current) isProcessing.current = false; }, 800);
+      return;
+    } else if (profile.secondaryValidator(seen[0].code, current.primary)) {
+      card = current.primary;
+      pin = seen[0].code;
+    }
+    if (!card || !pin) return;
+    isProcessing.current = true;
+    triggerVibrate(profile.vibrationPattern);
+    dataRef.current = { primary: card, secondary: pin };
+    setData({ primary: card, secondary: pin });
+    setScanStateSync("success");
+    setTimeout(startCooldown, 50);
+  };
+
   const handleDetected = useCallback((result: any) => {
     const currentScanState = scanStateRef.current;
     const currentIsDualMode = isDualModeRef.current;
@@ -107,6 +157,12 @@ export function useScanner(elementId: string, profile: ScannerProfile, debugMode
     const currentData = dataRef.current;
     let foundPrimary: string | null = null;
     let foundSecondary: string | null = null;
+
+    // v2.37.5 全家：跟 7-11 同一個引擎，只換條碼規則，卡號與密碼都要掃到才記錄
+    if (currentProfile.requireBoth) {
+      handleRequireBoth(results, currentProfile);
+      return;
+    }
 
     // v2.13.0 使用 Profile 進行動態識別
     for (const r of results) {
@@ -189,6 +245,7 @@ export function useScanner(elementId: string, profile: ScannerProfile, debugMode
     if (ExistingQuagga) {
       try {
         ExistingQuagga.offDetected();
+        ExistingQuagga.offProcessed?.();
         await ExistingQuagga.stop();
         const container = document.getElementById(elementId);
         if (container) container.innerHTML = "";
@@ -200,6 +257,7 @@ export function useScanner(elementId: string, profile: ScannerProfile, debugMode
     dataRef.current = { primary: null, secondary: null };
     setData({ primary: null, secondary: null });
     setErrorMsg(null);
+    setDebugInfo(null);
 
     await new Promise(r => setTimeout(r, 300));
 
@@ -253,6 +311,20 @@ export function useScanner(elementId: string, profile: ScannerProfile, debugMode
       if (isMounted.current) {
         Quagga.start();
         Quagga.onDetected(handleDetected);
+        if (debugModeRef.current) {
+          quaggaDebug.current = { camera: "", zoom: "Quagga 引擎", frames: 0, msPerFrame: 0, lastSeen: [], bestPair: 0, error: null };
+          let last = performance.now();
+          Quagga.onProcessed(() => {
+            const d = quaggaDebug.current;
+            const now = performance.now();
+            d.frames += 1;
+            d.msPerFrame = Math.round(now - last);
+            last = now;
+            const v = document.querySelector(`#${elementId} video`) as HTMLVideoElement | null;
+            if (v) d.camera = `${v.videoWidth}×${v.videoHeight}`;
+            if (d.frames % 5 === 0 && isMounted.current) setDebugInfo({ ...d });
+          });
+        }
         setScanStateSync("scanning-a");
       }
     } catch (err: any) {
@@ -268,6 +340,8 @@ export function useScanner(elementId: string, profile: ScannerProfile, debugMode
   }, [elementId, handleDetected, handleZxingHits, getQuagga, setScanStateSync]);
 
   const skipSecondary = useCallback(() => {
+    // v2.37.5 全家卡號與密碼都要掃到，不能跳過
+    if (profileRef.current.requireBoth) return;
     if (dataRef.current.primary) {
       isProcessing.current = true;
       setScanStateSync("success");
@@ -292,7 +366,7 @@ export function useScanner(elementId: string, profile: ScannerProfile, debugMode
       zxingRef.current = null;
       const Q = quaggaLibRef.current;
       if (Q) {
-        try { Q.offDetected(); Q.stop(); } catch (_) {}
+        try { Q.offDetected(); Q.offProcessed?.(); Q.stop(); } catch (_) {}
       }
     };
   }, []);

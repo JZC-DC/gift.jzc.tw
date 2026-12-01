@@ -50,10 +50,10 @@ describe("全家與 7-11 掃描規則互不影響", () => {
     expect(p.primaryValidator("1234567890123456")).toBe(true);
     expect(p.primaryValidator("E123456789012345")).toBe(false);
   });
-  it("只有全家使用 zxing 引擎", () => {
-    const flagged = Object.values(SCANNER_PROFILES).filter((p) => p.engine === "zxing").map((p) => p.id);
+  it("全家跟 7-11 同一個引擎，只有全家要求兩個條碼都掃到", () => {
+    expect(Object.values(SCANNER_PROFILES).filter((p) => p.engine === "zxing")).toEqual([]);
+    const flagged = Object.values(SCANNER_PROFILES).filter((p) => p.requireBoth).map((p) => p.id);
     expect(flagged).toEqual(["全家"]);
-    expect(SCANNER_PROFILES["全家"].zxingFormats).toEqual(["Code39"]);
   });
 });
 

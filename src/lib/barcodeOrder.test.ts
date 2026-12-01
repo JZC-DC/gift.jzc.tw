@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { pickCardAndPin, type ZxingHit } from "./barcodeOrder";
+import { pickCardAndPin, orderByCardPosition, type ZxingHit } from "./barcodeOrder";
 
 // 假號碼：上方 (卡號) 與下方 (密碼)，格式與全家禮物卡相同
 const CARD = "E111111111111111";
@@ -39,5 +39,17 @@ describe("pickCardAndPin", () => {
 
   it("格式不對的條碼不算", () => {
     expect(pickCardAndPin([hit(CARD, cases[0].card), hit("12345", cases[0].pin)], valid)).toBeNull();
+  });
+});
+
+describe("orderByCardPosition (Quagga)", () => {
+  const ln = (y: number, dir = 1) => ({ line: [{ x: 100, y }, { x: 900, y }], direction: dir });
+  it("正拿：上面的是卡號", () => {
+    const [card] = orderByCardPosition({ ...ln(300), id: "card" }, { ...ln(600), id: "pin" })!;
+    expect(card.id).toBe("card");
+  });
+  it("倒拿 (反向讀取)：畫面下面的才是卡號", () => {
+    const [card] = orderByCardPosition({ ...ln(300, -1), id: "pin" }, { ...ln(600, -1), id: "card" })!;
+    expect(card.id).toBe("card");
   });
 });

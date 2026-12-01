@@ -27,7 +27,16 @@ export default function ScanPage() {
   );
 
   // v2.13.0 根據商家選擇動態決定掃描設定檔 (自訂商家使用通用模式)
-  const activeProfile = useMemo(() => profileForMerchant(merchant), [merchant]);
+  // v2.37.5 全家預設跟 7-11 同一個引擎；網址加 ?engine=zxing 可切換成 zxing 引擎比較
+  const [zxingOverride, setZxingOverride] = useState(false);
+  useEffect(() => {
+    setZxingOverride(new URLSearchParams(window.location.search).get("engine") === "zxing");
+  }, []);
+  const activeProfile = useMemo(() => {
+    const p = profileForMerchant(merchant);
+    return zxingOverride && p.zxingFormats ? { ...p, engine: "zxing" as const } : p;
+  }, [merchant, zxingOverride]);
+  const lockDual = activeProfile.engine === "zxing" || !!activeProfile.requireBoth;
 
   // v2.37.4 網址加 ?debug=1 開啟掃描除錯資訊
   const [debugMode, setDebugMode] = useState(false);
@@ -250,16 +259,16 @@ export default function ScanPage() {
                     <div>
                        <h3 className="font-black text-slate-800 text-sm">智慧雙條碼模式</h3>
                        <p className="text-[10px] text-slate-400 mt-1 font-bold italic">
-                          {activeProfile.engine === "zxing" ? "卡號與密碼一次掃進去，卡片離鏡頭約 20 公分" : activeProfile.id === "Generic" ? "自訂掃描模式" : "自動識別卡號與密碼"}
+                          {activeProfile.engine === "zxing" ? "卡號與密碼一次掃進去，卡片離鏡頭約 20 公分" : activeProfile.requireBoth ? "卡號與密碼都要掃到才會記錄" : activeProfile.id === "Generic" ? "自訂掃描模式" : "自動識別卡號與密碼"}
                        </p>
                     </div>
                     {/* v2.37.3 全家一定要掃卡號與密碼，開關固定開啟 */}
                     <button 
                       onClick={toggleDualMode}
-                      disabled={activeProfile.engine === "zxing"}
-                      className={`w-14 h-8 rounded-full transition-all relative disabled:opacity-60 ${isDualMode || activeProfile.engine === "zxing" ? 'bg-[#34DA4F]' : 'bg-slate-200'}`}
+                      disabled={lockDual}
+                      className={`w-14 h-8 rounded-full transition-all relative disabled:opacity-60 ${isDualMode || lockDual ? 'bg-[#34DA4F]' : 'bg-slate-200'}`}
                     >
-                       <div className={`absolute top-1 left-1 w-6 h-6 bg-white rounded-full transition-transform shadow-md ${isDualMode || activeProfile.engine === "zxing" ? 'translate-x-6' : 'translate-x-0'}`} />
+                       <div className={`absolute top-1 left-1 w-6 h-6 bg-white rounded-full transition-transform shadow-md ${isDualMode || lockDual ? 'translate-x-6' : 'translate-x-0'}`} />
                     </button>
                  </div>
               </div>
@@ -288,10 +297,11 @@ export default function ScanPage() {
          amount={amount}
          sessionCards={sessionCards}
          pairMode={activeProfile.engine === "zxing"}
+         hideSkip={!!activeProfile.requireBoth}
        />
        {debugMode && (
          <div className="absolute left-2 right-2 top-24 z-[65] pointer-events-none rounded-xl bg-black/75 p-3 font-mono text-[11px] leading-5 text-[#34DA4F]">
-           <div>除錯 v2.37.4｜商家 {merchant}｜引擎 {activeProfile.engine ?? "quagga"}｜狀態 {scanState}</div>
+           <div>除錯 v2.37.5｜商家 {merchant}｜引擎 {activeProfile.engine ?? "quagga"}｜狀態 {scanState}</div>
            {debugInfo ? (
              <>
                <div>相機 {debugInfo.camera || "尚無畫面"}｜變焦 {debugInfo.zoom}</div>
@@ -300,7 +310,7 @@ export default function ScanPage() {
                {debugInfo.error && <div className="text-red-400">錯誤：{debugInfo.error}</div>}
              </>
            ) : (
-             <div>{activeProfile.engine === "zxing" ? "掃描引擎啟動中…" : "此商家不是 zxing 引擎"}</div>
+             <div>{activeProfile.engine === "zxing" ? "掃描引擎啟動中…" : "相機啟動中…"}</div>
            )}
            {errorMsg && <div className="text-red-400">{errorMsg}</div>}
          </div>

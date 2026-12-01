@@ -12,6 +12,8 @@ interface ScannerOverlayProps {
   sessionCards?: any[];
   /** v2.37.3 全家：卡號與密碼要同時入鏡，不提供跳過密碼 */
   pairMode?: boolean;
+  /** v2.37.5 全家：卡號與密碼都要掃到，不顯示跳過密碼 */
+  hideSkip?: boolean;
 }
 
 export default function ScannerOverlay({ 
@@ -22,6 +24,7 @@ export default function ScannerOverlay({
   amount,
   sessionCards = [],
   pairMode = false,
+  hideSkip = false,
 }: ScannerOverlayProps) {
   return (
     <div className="absolute inset-0 pointer-events-none flex flex-col overflow-hidden">
@@ -88,7 +91,7 @@ export default function ScannerOverlay({
        {/* 底部功能與 Session 列表 (v1.12.0 核心) */}
        <div className="z-30 pointer-events-auto mt-auto pb-safe">
           {/* 中間輔助按鈕 */}
-          {scanState === "scanning-b" && !pairMode && (
+          {scanState === "scanning-b" && !pairMode && !hideSkip && (
             <div className="px-10 pb-4">
                <button 
                  onClick={onSkipSecondary}

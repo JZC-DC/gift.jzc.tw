@@ -18,6 +18,11 @@ export interface ScannerProfile {
    * 並且同一畫面必須同時讀到卡號與密碼兩個條碼才記錄。
    */
   engine?: "zxing";
+  /**
+   * v2.37.5 全家：跟 7-11 用同一個引擎與流程，只換條碼規則；
+   * 卡號與密碼兩個都要掃到才記錄 (不能跳過)，可以一次一個，也可以同時入鏡。
+   */
+  requireBoth?: boolean;
   /** zxing 要讀的條碼格式 */
   zxingFormats?: string[];
 }
@@ -44,7 +49,8 @@ export const SCANNER_PROFILES: Record<string, ScannerProfile> = {
     name: "全家禮物卡",
     readers: ["code_39_reader"],
     isDualModeDefault: true,
-    engine: "zxing",
+    // v2.37.5 依使用者要求改回跟 7-11 相同的掃描引擎 (Quagga) 與流程；?engine=zxing 可切回 zxing 比較
+    requireBoth: true,
     zxingFormats: ["Code39"],
     primaryValidator: (text) => FAMILYMART_CODE.test(text),
     secondaryValidator: (text, primary) => text !== primary && FAMILYMART_CODE.test(text),
