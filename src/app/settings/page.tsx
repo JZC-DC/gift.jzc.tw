@@ -1,13 +1,13 @@
 "use client";
 
-import { MAX_MERCHANT_NAME, merchantLabel, normalizeMerchant } from "@/constants/merchants";
+import { BUILTIN_SCAN_MERCHANTS, merchantLabel, normalizeMerchant } from "@/constants/merchants";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useCardStore } from "@/store/useCardStore";
 import { useRouter } from "next/navigation";
 import { useState, useMemo, useRef, useEffect } from "react";
 import { signOut } from "next-auth/react";
 import { 
-  ChevronLeft, LogOut, Trash2, Plus, Store, RotateCcw, 
+  ChevronLeft, LogOut, Trash2, Store, RotateCcw, 
   RefreshCw, ShieldCheck, ChevronRight, CheckCircle2, 
   Terminal, AlertTriangle, Zap, Trash, HeartHandshake,
   UserX, ShieldAlert, X
@@ -20,11 +20,10 @@ export default function SettingsPage() {
   const router = useRouter();
   const { user } = useAuthStore();
   const { 
-    cards, cloudFileIds, customMerchants, createCustomMerchant, 
+    cards, cloudFileIds, 
     restoreFromTrash, deletePermanently, syncLogs, setCards 
   } = useCardStore();
   
-  const [newMerchant, setNewMerchant] = useState("");
   const [showLogs, setShowLogs] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
@@ -47,15 +46,12 @@ export default function SettingsPage() {
    * 2. 如果沒有 7-11 卡片，也顯示一個 0 元的 7-11
    */
   const merchantStats = useMemo(() => {
-    const stats: Record<string, number> = { "7-11": 0 };
+    // v2.38.0 固定顯示 7-11 與全家；舊的自訂商家卡片仍照商家名稱列出餘額，資料不會不見
+    const stats: Record<string, number> = Object.fromEntries(BUILTIN_SCAN_MERCHANTS.map((m) => [m, 0]));
     
     activeCards.forEach(card => {
       const m = normalizeMerchant(card.merchant);
       stats[m] = (stats[m] || 0) + card.amount;
-    });
-
-    customMerchants.forEach(m => {
-      if (!(m in stats)) stats[m] = 0;
     });
 
     return Object.entries(stats).sort(([nameA], [nameB]) => {
@@ -63,16 +59,11 @@ export default function SettingsPage() {
       if (nameB === "7-11") return 1;
       return nameA.localeCompare(nameB);
     });
-  }, [activeCards, customMerchants]);
+  }, [activeCards]);
 
   const totalBalance = useMemo(() => {
     return activeCards.reduce((sum, c) => sum + c.amount, 0);
   }, [activeCards]);
-
-  // v2.37.0 新增自訂商家 (掃描頁也能直接新增)
-  const handleAddMerchant = () => {
-    if (createCustomMerchant(newMerchant)) setNewMerchant("");
-  };
 
   const handleLogout = async () => {
     // 登出時移除此裝置記住的資料金鑰
@@ -247,28 +238,6 @@ export default function SettingsPage() {
             <Store size={14} /> 商家餘額與管理
           </h3>
           <div className="bg-white p-6 rounded-[2.5rem] border border-slate-100 shadow-sm flex flex-col gap-6">
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => { e.preventDefault(); handleAddMerchant(); }}
-            >
-              <input 
-                type="text" 
-                value={newMerchant}
-                onChange={(e) => setNewMerchant(e.target.value)}
-                maxLength={MAX_MERCHANT_NAME}
-                placeholder="新增自訂商家，例如：星巴克" 
-                className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-[1.2rem] px-4 py-3 text-sm font-bold outline-none focus:border-[#34DA4F] transition-all"
-              />
-              <button 
-                type="submit"
-                aria-label="新增商家"
-                disabled={!newMerchant.trim()}
-                className="bg-slate-800 text-[#34DA4F] px-5 rounded-[1.2rem] font-black flex items-center justify-center disabled:opacity-40 active:scale-95 transition-all"
-              >
-                <Plus size={20} />
-              </button>
-            </form>
-
             <div className="flex flex-col gap-2">
                {merchantStats.map(([name, amount]) => (
                   <div key={name} className={`flex justify-between items-center py-4 px-5 rounded-2xl border ${name === "7-11" ? "bg-slate-900 border-slate-900 shadow-lg" : "bg-slate-50/50 border-slate-50"}`}>
