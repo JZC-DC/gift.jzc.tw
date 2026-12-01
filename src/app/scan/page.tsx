@@ -5,26 +5,22 @@ import { useRouter } from "next/navigation";
 import { useScanner } from "@/hooks/useScanner";
 import ScannerOverlay from "@/components/ScannerOverlay";
 import { useCardStore } from "@/store/useCardStore";
-import { ScanLine, Plus, ChevronLeft } from "lucide-react";
+import { ScanLine, ChevronLeft } from "lucide-react";
 import { profileForMerchant } from "@/constants/scannerProfiles";
-import { BUILTIN_SCAN_MERCHANTS, MAX_MERCHANT_NAME, merchantLabel } from "@/constants/merchants";
+import { BUILTIN_SCAN_MERCHANTS, merchantLabel } from "@/constants/merchants";
 
 const QUICK_AMOUNTS = [35, 50, 100, 200];
 
 export default function ScanPage() {
   const router = useRouter();
-  const { addCard, customMerchants, createCustomMerchant, cards } = useCardStore();
+  const { addCard, cards } = useCardStore();
 
   const [isReadyToScan, setIsReadyToScan] = useState(false);
   const [merchant, setMerchant] = useState("7-11");
-  const [isCustomMode, setIsCustomMode] = useState(false);
   const [amount, setAmount] = useState<number | "">("");
 
-  // v2.37.0 內建商家 (7-11、全家) 在前，自訂商家接在後面
-  const merchantOptions = useMemo(
-    () => [...BUILTIN_SCAN_MERCHANTS, ...customMerchants.filter((m) => !BUILTIN_SCAN_MERCHANTS.includes(m))],
-    [customMerchants]
-  );
+  // v2.38.0 只保留 7-11 與全家兩個商家 (自訂商家功能先移除)
+  const merchantOptions = BUILTIN_SCAN_MERCHANTS;
 
   // v2.13.0 根據商家選擇動態決定掃描設定檔 (自訂商家使用通用模式)
   // v2.37.5 全家預設跟 7-11 同一個引擎；網址加 ?engine=zxing 可切換成 zxing 引擎比較
@@ -72,31 +68,15 @@ export default function ScanPage() {
       alert("請輸入正確的面額！");
       return;
     }
-    if (isCustomMode) {
-      // v2.37.0 新增自訂商家：存起來並同步到雲端，下次直接出現在商家列
-      const id = createCustomMerchant(merchant);
-      if (!id) {
-        alert("請輸入商家名稱！");
-        return;
-      }
-      setMerchant(id);
-      setIsCustomMode(false);
-    }
     setIsReadyToScan(true);
   };
 
   const handleMerchantChange = (m: string) => {
-    setIsCustomMode(false);
     setMerchant(m);
     // 7-11、全家的卡片都有卡號與密碼兩個條碼，預設開啟雙條碼
     if (profileForMerchant(m).isDualModeDefault) {
       setIsDualMode(true);
     }
-  };
-
-  const startCustomMerchant = () => {
-    setIsCustomMode(true);
-    setMerchant("");
   };
 
   const toggleDualMode = () => {
@@ -192,40 +172,20 @@ export default function ScanPage() {
               <div className="flex flex-col gap-3">
                 <div className="flex justify-between items-center px-1">
                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">選擇存檔商家</label>
-                   <span className="text-[9px] text-[#34DA4F] font-black">{isCustomMode ? "新增商家" : activeProfile.id === "Generic" ? "通用模式" : `${activeProfile.name}模式`}</span>
+                   <span className="text-[9px] text-[#34DA4F] font-black">{activeProfile.id === "Generic" ? "通用模式" : `${activeProfile.name}模式`}</span>
                 </div>
                 <div className="flex gap-2 overflow-x-auto pb-4 pt-1 scrollbar-hide snap-x">
                   {merchantOptions.map((m) => (
                     <button
                       key={m}
                       onClick={() => handleMerchantChange(m)}
-                      className={`shrink-0 px-6 py-4 rounded-[1.5rem] font-black transition-all snap-start border-2 text-sm ${!isCustomMode && merchant === m ? 'bg-slate-900 text-[#34DA4F] border-slate-900 shadow-xl' : 'bg-white text-slate-400 border-slate-100'}`}
+                      className={`shrink-0 px-6 py-4 rounded-[1.5rem] font-black transition-all snap-start border-2 text-sm ${merchant === m ? 'bg-slate-900 text-[#34DA4F] border-slate-900 shadow-xl' : 'bg-white text-slate-400 border-slate-100'}`}
                     >
                       {merchantLabel(m)}
                     </button>
                   ))}
 
-                  {/* v2.37.0 自訂商家 */}
-                  <button
-                    onClick={startCustomMerchant}
-                    aria-label="新增自訂商家"
-                    className={`shrink-0 px-5 py-4 rounded-[1.5rem] font-black transition-all snap-start border-2 border-dashed text-sm flex items-center gap-1 ${isCustomMode ? 'border-[#34DA4F] text-[#34DA4F] bg-white' : 'border-slate-200 text-slate-400'}`}
-                  >
-                    <Plus size={14} /> 自訂
-                  </button>
                 </div>
-
-                {isCustomMode && (
-                   <input 
-                     type="text" 
-                     autoFocus
-                     maxLength={MAX_MERCHANT_NAME}
-                     placeholder="輸入商家名稱，例如：星巴克" 
-                     value={merchant}
-                     onChange={(e) => setMerchant(e.target.value)}
-                     className="w-full bg-white border-2 border-[#34DA4F]/20 rounded-2xl px-6 py-4 text-slate-900 font-bold outline-none focus:border-[#34DA4F] transition-all"
-                   />
-                )}
               </div>
 
               <div className="flex flex-col gap-3">
