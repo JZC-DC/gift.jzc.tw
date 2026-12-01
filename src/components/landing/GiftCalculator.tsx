@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { clsx } from "clsx";
-import { Timer, Wallet, Layers } from "lucide-react";
+import { Timer, Wallet, Layers, Minus, Plus } from "lucide-react";
 
 /**
  * 股東紀念品試算：拖曳張數、選面額，看總餘額與大約掃描時間
@@ -27,18 +27,30 @@ export default function GiftCalculator() {
             <label htmlFor="zj-count" className="text-sm font-black text-slate-500">今年領到幾張紀念品卡？</label>
             <span className="text-3xl font-black text-slate-900">{count}<span className="ml-1 text-base text-slate-400">張</span></span>
           </div>
-          <input
-            id="zj-count"
-            type="range"
-            min={1}
-            max={60}
-            value={count}
-            onChange={(e) => setCount(Number(e.target.value))}
-            className="mt-3 w-full accent-[#34DA4F]"
-          />
-          <div className="mt-1 flex justify-between text-[10px] font-bold text-slate-300">
-            <span>1</span>
-            <span>60</span>
+          <div className="mt-3 flex items-center gap-3">
+            <button
+              onClick={() => setCount((c) => Math.max(1, c - 1))}
+              aria-label="減少一張"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 active:scale-90"
+            >
+              <Minus size={18} aria-hidden="true" />
+            </button>
+            <input
+              id="zj-count"
+              type="range"
+              min={1}
+              max={60}
+              value={count}
+              onChange={(e) => setCount(Number(e.target.value))}
+              className="zj-range h-11 w-full accent-[#34DA4F]"
+            />
+            <button
+              onClick={() => setCount((c) => Math.min(60, c + 1))}
+              aria-label="增加一張"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 active:scale-90"
+            >
+              <Plus size={18} aria-hidden="true" />
+            </button>
           </div>
         </div>
 
@@ -51,7 +63,7 @@ export default function GiftCalculator() {
                 onClick={() => setFace(f)}
                 aria-pressed={face === f}
                 className={clsx(
-                  "rounded-2xl py-3 text-sm font-black transition-all active:scale-95",
+                  "rounded-2xl py-3.5 text-base font-black transition-all active:scale-95",
                   face === f ? "bg-slate-900 text-white shadow-lg" : "bg-slate-50 text-slate-500 hover:bg-slate-100",
                 )}
               >
