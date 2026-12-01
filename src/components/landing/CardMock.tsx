@@ -51,7 +51,7 @@ export function MockCard({
       <div className="relative space-y-3">
         <FakeBars seed={seed} />
         {double && <FakeBars seed={seed + 7} />}
-        <p className="text-center text-[10px] font-bold tracking-widest text-slate-300">範例畫面 · 非真實卡號</p>
+        <p className="text-center text-[10px] font-bold tracking-widest text-slate-300" data-nosnippet>範例畫面 · 非真實卡號</p>
       </div>
     </div>
   );

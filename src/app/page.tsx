@@ -16,7 +16,7 @@ import FaqTabs from "@/components/landing/FaqTabs";
 import { FakeBars } from "@/components/landing/CardMock";
 import JsonLd from "@/components/landing/JsonLd";
 import {
-  SITE_URL, SITE_NAME, SITE_NAME_ZH, SITE_DESCRIPTION, SITE_KEYWORDS,
+  SITE_URL, SITE_NAME, SITE_NAME_ZH, SITE_DESCRIPTION, SITE_TITLE, SITE_KEYWORDS,
   FAQ_GROUPS, ALL_FAQ, HOW_STEPS, GITHUB_URL, AUTHOR_URL, LINE_URL, SUPPORT_URL,
 } from "@/lib/site";
 import { VERSION } from "@/constants/version";
@@ -29,7 +29,7 @@ import { VERSION } from "@/constants/version";
  */
 
 export const metadata: Metadata = {
-  title: { absolute: "ZJ Card 奇蹟卡｜實體禮物卡雲端卡包・7-11 全家禮物卡管理" },
+  title: { absolute: SITE_TITLE },
   description: SITE_DESCRIPTION,
   keywords: SITE_KEYWORDS,
   alternates: { canonical: "/" },
@@ -67,9 +67,10 @@ export default function Home() {
       {
         "@type": "WebSite",
         "@id": `${SITE_URL}/#website`,
-        url: SITE_URL,
-        name: SITE_NAME,
-        alternateName: [SITE_NAME_ZH, "奇蹟卡"],
+        url: `${SITE_URL}/`,
+        name: SITE_NAME_ZH,
+        alternateName: [SITE_NAME, "奇蹟卡", "ZJ Card 禮物卡雲端卡包"],
+        description: SITE_DESCRIPTION,
         inLanguage: "zh-TW",
         publisher: { "@id": `${SITE_URL}/#org` },
       },

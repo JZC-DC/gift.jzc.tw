@@ -25,7 +25,7 @@ const DESCRIPTION =
 const UPDATED = "2026-12-01";
 
 export const metadata: Metadata = {
-  title: { absolute: `${TITLE}｜ZJ Card` },
+  title: { absolute: `${TITLE}｜ZJ Card 奇蹟卡` },
   description: DESCRIPTION,
   keywords: [
     "股東紀念品",
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     url: `${SITE_URL}${PATH}`,
     type: "article",
     locale: "zh_TW",
-    siteName: "ZJ Card",
+    siteName: "ZJ Card 奇蹟卡",
     images: [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: "ZJ Card 奇蹟卡：實體禮物卡一掃變成雲端卡包" }],
   },
 };
