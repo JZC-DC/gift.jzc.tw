@@ -1,6 +1,6 @@
 {
   "name": "sgcm-web",
-  "version": "2.41.0",
+  "version": "2.41.1",
   "browserslist": [
     "> 0.5%",
     "last 2 versions",
@@ -19,17 +19,17 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@ericblade/quagga2": "^1.12.1",
+    "@ericblade/quagga2": "1.12.1",
     "@vercel/speed-insights": "^2.0.0",
     "clsx": "^2.1.1",
     "html5-qrcode": "^2.3.8",
     "lucide-react": "^1.8.0",
-    "next": "^15.1.12",
-    "next-auth": "5.0.0-beta.31",
+    "next": "15.5.31",
+    "next-auth": "5.0.0-beta.32",
     "react": "19.0.0",
     "react-barcode": "^1.6.1",
     "react-dom": "19.0.0",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.6",
     "tailwind-merge": "^3.5.0",
     "zustand": "^5.0.2",
     "zxing-wasm": "^3.0.2"
@@ -46,5 +46,9 @@
     "vitest": "^2.0.0",
     "@vitejs/plugin-react": "^4.0.0",
     "jsdom": "^26.0.0"
+  },
+  "overrides": {
+    "sharp": "$sharp",
+    "postcss": "^8.5.35"
   }
 }
