@@ -16,6 +16,7 @@ export default function SiteFooter() {
         <nav className="grid grid-cols-2 gap-x-3 text-sm font-bold text-slate-500 [&>a]:py-2.5 md:gap-y-1 md:[&>a]:py-1" aria-label="頁尾導覽">
           <Link href="/#features" className="hover:text-slate-900">功能介紹</Link>
           <Link href="/shareholder-gift-cards" className="hover:text-slate-900">股東紀念品轉雲端</Link>
+          <Link href="/blog" className="hover:text-slate-900">部落格</Link>
           <Link href="/#security" className="hover:text-slate-900">安全與隱私</Link>
           <Link href="/#faq" className="hover:text-slate-900">常見問題</Link>
           <Link href="/privacy" className="hover:text-slate-900">隱私權政策</Link>

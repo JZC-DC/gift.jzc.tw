@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/shareholder-gift-cards", "/privacy", "/llms.txt"],
+        allow: ["/", "/shareholder-gift-cards", "/blog", "/privacy", "/llms.txt"],
         // 需要登入的 App 頁面不收錄
         disallow: ["/dashboard", "/scan", "/settings", "/api/"],
       },

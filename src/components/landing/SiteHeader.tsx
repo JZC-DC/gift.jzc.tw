@@ -14,9 +14,13 @@ export default function SiteHeader() {
           <Link href="/#features" className="hover:text-slate-900">功能</Link>
           <Link href="/#security" className="hover:text-slate-900">安全與隱私</Link>
           <Link href="/shareholder-gift-cards" className="hover:text-slate-900">股東紀念品</Link>
+          <Link href="/blog" className="hover:text-slate-900">部落格</Link>
           <Link href="/#faq" className="hover:text-slate-900">常見問題</Link>
         </nav>
-        <LoginButton variant="compact" label="登入" />
+        <div className="flex items-center gap-1">
+          <Link href="/blog" className="px-3 py-3 text-sm font-bold text-slate-600 md:hidden">部落格</Link>
+          <LoginButton variant="compact" label="登入" />
+        </div>
       </div>
     </header>
   );
