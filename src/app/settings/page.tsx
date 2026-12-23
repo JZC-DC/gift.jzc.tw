@@ -10,15 +10,16 @@ import {
   ChevronLeft, LogOut, Trash2, Store, RotateCcw, 
   RefreshCw, ShieldCheck, ChevronRight, CheckCircle2, 
   Terminal, AlertTriangle, Zap, Trash, HeartHandshake,
-  UserX, ShieldAlert, X
+  UserX, ShieldAlert, X, CloudOff
 } from "lucide-react";
 import { VERSION } from "@/constants/version";
 import { resetCloudData } from "@/lib/resetSync";
 import { clearDeviceKeys } from "@/lib/keyStore";
+import { clearOfflineAccess } from "@/lib/offline";
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { user } = useAuthStore();
+  const { user, offline } = useAuthStore();
   const { 
     cards, cloudFileIds, 
     restoreFromTrash, deletePermanently, syncLogs, setCards 
@@ -66,8 +67,13 @@ export default function SettingsPage() {
   }, [activeCards]);
 
   const handleLogout = async () => {
+    if (offline) {
+      alert("目前沒有網路，請連線後再登出。");
+      return;
+    }
     // 登出時移除此裝置記住的資料金鑰
     await clearDeviceKeys();
+    await clearOfflineAccess();
     await signOut({ callbackUrl: "/" });
   };
 
@@ -179,9 +185,9 @@ export default function SettingsPage() {
                  </div>
               </div>
               <div className="flex gap-2">
-                 <div className="px-3 py-1.5 bg-[#34DA4F]/10 text-[#34DA4F] rounded-full border border-[#34DA4F]/10 flex items-center gap-1.5">
-                    <CheckCircle2 size={14} />
-                    <span className="text-[10px] font-black uppercase tracking-widest">正常運作</span>
+                 <div className={`px-3 py-1.5 rounded-full border flex items-center gap-1.5 ${offline ? "bg-slate-50 text-slate-400 border-slate-100" : "bg-[#34DA4F]/10 text-[#34DA4F] border-[#34DA4F]/10"}`}>
+                    {offline ? <CloudOff size={14} /> : <CheckCircle2 size={14} />}
+                    <span className="text-[10px] font-black uppercase tracking-widest">{offline ? "離線" : "正常運作"}</span>
                  </div>
                  <button 
                   onClick={() => setShowLogs(!showLogs)}

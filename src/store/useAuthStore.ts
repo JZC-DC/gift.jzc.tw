@@ -13,11 +13,14 @@ interface AuthStore {
   isSyncing: boolean;
   lastSync: number | null;
   syncError: boolean;
+  /** v2.41.0 連不上網路，使用手機裡保存的卡片 */
+  offline: boolean;
   
   setUser: (user: User | null) => void;
   setLoading: (loading: boolean) => void;
   setSyncStatus: (isSyncing: boolean, lastSync: number | null) => void;
   setSyncError: (error: boolean) => void;
+  setOffline: (offline: boolean) => void;
 }
 
 export const useAuthStore = create<AuthStore>((set) => ({
@@ -26,9 +29,11 @@ export const useAuthStore = create<AuthStore>((set) => ({
   isSyncing: false,
   lastSync: null,
   syncError: false,
+  offline: false,
 
   setUser: (user) => set({ user, loading: false }),
   setLoading: (loading) => set({ loading }),
   setSyncStatus: (isSyncing, lastSync) => set({ isSyncing, lastSync }),
   setSyncError: (error) => set({ syncError: error }),
+  setOffline: (offline) => set({ offline }),
 }));

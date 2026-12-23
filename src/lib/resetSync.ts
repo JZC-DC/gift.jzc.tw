@@ -1,5 +1,6 @@
 import { deleteDriveFile } from "./driveFile";
 import { clearDeviceKeys } from "./keyStore";
+import { clearOfflineAccess } from "./offline";
 
 /**
  * 清除此裝置上的所有卡片快取與已記住的金鑰。
@@ -7,6 +8,7 @@ import { clearDeviceKeys } from "./keyStore";
 export async function clearLocalData(): Promise<void> {
   localStorage.clear();
   await clearDeviceKeys();
+  await clearOfflineAccess();
 }
 
 /**
