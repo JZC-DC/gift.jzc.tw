@@ -4,6 +4,8 @@ import { encryptText, decryptText } from "@/lib/crypto";
 import { encryptLocal, decryptLocal, isLocalEncrypted } from "@/lib/vault";
 import { useVaultStore } from "./useVaultStore";
 import { useAuthStore } from "./useAuthStore";
+import { mergeCards } from "@/lib/mergeCards";
+import type { DriveDB } from "@/lib/driveFile";
 import { BUILTIN_SCAN_MERCHANTS, cleanMerchantName } from "@/constants/merchants";
 
 /** 同步佇列中代表「商家清單有變更」的項目 (不是卡片 id) */
@@ -21,6 +23,7 @@ export interface Card {
   createdAt: number;
   deletedAt: number | null;
   status: CardStatus;
+  updatedAt?: number;
   isSynced?: boolean;
 }
 
@@ -32,6 +35,8 @@ interface CardStore {
   
   // v2.12.0 極速閃電佇列
   syncQueue: string[];
+  // v2.40.1 已永久刪除、還沒傳到雲端的卡片 id
+  deletedIds: string[];
   isGlobalSyncing: boolean;
 
   // v2.19.0 同步日誌偵測
@@ -45,9 +50,8 @@ interface CardStore {
   deletePermanently: (id: string) => void;
   addCustomMerchant: (merchant: string) => void;
   createCustomMerchant: (name: string) => string | null;
-  markCardSynced: (id: string, isSynced: boolean) => void;
+  applyCloud: (db: Pick<DriveDB, "cards" | "customMerchants">, migrating?: boolean) => void;
   setGlobalSyncing: (isSyncing: boolean) => void;
-  removeFromQueue: (ids: string[]) => void;
   finishInitialization: () => void;
   setCloudFileIds: (ids: { visible: string | null; hidden: string | null; key: string | null }) => void;
   addSyncLog: (msg: string) => void;
@@ -63,6 +67,7 @@ export const useCardStore = create<CardStore>()(
       isInitialized: false,
       customMerchants: [],
       syncQueue: [],
+      deletedIds: [],
       isGlobalSyncing: false,
       cloudFileIds: { visible: null, hidden: null, key: null },
       syncLogs: [],
@@ -80,10 +85,6 @@ export const useCardStore = create<CardStore>()(
 
       setGlobalSyncing: (isSyncing) => set({ isGlobalSyncing: isSyncing }),
 
-      removeFromQueue: (ids) => set((state) => ({
-        syncQueue: state.syncQueue.filter(id => !ids.includes(id))
-      })),
-
       addCard: (newCard) => {
         const { cards } = get();
         const isDuplicate = cards.some(c => c.barcode === newCard.barcode);
@@ -92,7 +93,7 @@ export const useCardStore = create<CardStore>()(
           return false;
         }
 
-        const cardWithStatus = { ...newCard, status: "Active" as CardStatus, isSynced: false };
+        const cardWithStatus = { ...newCard, status: "Active" as CardStatus, updatedAt: Date.now(), isSynced: false };
         set((state) => ({ 
           cards: [...state.cards, cardWithStatus],
           syncQueue: [...state.syncQueue, newCard.id]
@@ -103,7 +104,7 @@ export const useCardStore = create<CardStore>()(
       moveToTrash: (id) => {
         set((state) => ({
           cards: state.cards.map(c => 
-            c.id === id ? { ...c, deletedAt: Date.now(), status: "Trashed" as CardStatus, isSynced: false } : c
+            c.id === id ? { ...c, deletedAt: Date.now(), status: "Trashed" as CardStatus, updatedAt: Date.now(), isSynced: false } : c
           ),
           syncQueue: Array.from(new Set([...state.syncQueue, id]))
         }));
@@ -113,7 +114,7 @@ export const useCardStore = create<CardStore>()(
       updateAmount: (id, amount) => {
         set((state) => ({
           cards: state.cards.map(c =>
-            c.id === id ? { ...c, amount, isSynced: false } : c
+            c.id === id ? { ...c, amount, updatedAt: Date.now(), isSynced: false } : c
           ),
           syncQueue: Array.from(new Set([...state.syncQueue, id]))
         }));
@@ -122,7 +123,7 @@ export const useCardStore = create<CardStore>()(
       restoreFromTrash: (id) => {
         set((state) => ({
           cards: state.cards.map(c => 
-            c.id === id ? { ...c, deletedAt: null, status: "Active" as CardStatus, isSynced: false } : c
+            c.id === id ? { ...c, deletedAt: null, status: "Active" as CardStatus, updatedAt: Date.now(), isSynced: false } : c
           ),
           syncQueue: Array.from(new Set([...state.syncQueue, id]))
         }));
@@ -131,7 +132,8 @@ export const useCardStore = create<CardStore>()(
       deletePermanently: (id) => {
         set((state) => ({
           cards: state.cards.filter(c => c.id !== id),
-          syncQueue: state.syncQueue.filter(qid => qid !== id)
+          deletedIds: Array.from(new Set([...state.deletedIds, id])),
+          syncQueue: Array.from(new Set([...state.syncQueue, id]))
         }));
       },
 
@@ -154,10 +156,26 @@ export const useCardStore = create<CardStore>()(
         return id;
       },
 
-      markCardSynced: (id, isSynced) => {
-        set((state) => ({
-          cards: state.cards.map(c => c.id === id ? { ...c, isSynced } : c)
-        }));
+      // v2.40.1 以雲端內容更新本機，並重新計算還有哪些變更沒傳上去。
+      // 讀取雲端後、上傳完成後都會呼叫；上傳途中才改的內容與雲端不同，會留在佇列等下一次上傳。
+      applyCloud: (db, migrating = false) => {
+        set((state) => {
+          const cards = mergeCards(db.cards, state.cards, migrating, state.deletedIds) as Card[];
+          const cloudIds = new Set(db.cards.map((c) => c.id));
+          const cloudMerchants = db.customMerchants ?? [];
+          const deletedIds = state.deletedIds.filter((id) => cloudIds.has(id));
+          const newMerchants = state.customMerchants.some((m) => !cloudMerchants.includes(m));
+          return {
+            cards,
+            deletedIds,
+            customMerchants: Array.from(new Set([...state.customMerchants, ...cloudMerchants])),
+            syncQueue: [
+              ...cards.filter((c) => c.isSynced === false).map((c) => c.id),
+              ...deletedIds,
+              ...(newMerchants ? [MERCHANTS_SYNC_ID] : []),
+            ],
+          };
+        });
       },
 
       setCards: (cards) => set({ cards }),
@@ -217,7 +235,27 @@ export const useCardStore = create<CardStore>()(
       partialize: (state) => ({
         cards: state.cards,
         customMerchants: state.customMerchants,
+        syncQueue: state.syncQueue,
+        deletedIds: state.deletedIds,
       }),
+      // 重新讀取本機快取時，保留記憶體中還沒同步的變更
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<CardStore>;
+        const deletedIds = Array.from(new Set([...(saved.deletedIds ?? []), ...current.deletedIds]));
+        const pending = new Map(current.cards.filter((c) => c.isSynced === false).map((c) => [c.id, c]));
+        const savedCards = saved.cards ?? current.cards;
+        const savedIds = new Set(savedCards.map((c) => c.id));
+        return {
+          ...current,
+          ...saved,
+          cards: [
+            ...savedCards.map((c) => pending.get(c.id) ?? c),
+            ...current.cards.filter((c) => c.isSynced === false && !savedIds.has(c.id)),
+          ].filter((c) => !deletedIds.includes(c.id)),
+          deletedIds,
+          syncQueue: Array.from(new Set([...(saved.syncQueue ?? []), ...current.syncQueue])),
+        };
+      },
     }
   )
 );

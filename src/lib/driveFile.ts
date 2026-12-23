@@ -19,6 +19,8 @@ export interface DriveCard {
   createdAt: number;
   deletedAt: number | null;
   status: DriveCardStatus;
+  /** v2.40.1 最後修改時間，兩台裝置改同一張卡時較新的為準 (舊資料沒有這個欄位) */
+  updatedAt?: number;
 }
 
 export interface DriveDB {
