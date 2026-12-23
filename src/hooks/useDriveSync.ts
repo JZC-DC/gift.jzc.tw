@@ -40,7 +40,7 @@ import {
   type DataEnvelope,
 } from "@/lib/vault";
 import { loadDeviceKey, saveDeviceKey } from "@/lib/keyStore";
-import { mergeCards } from "@/lib/mergeCards";
+import { mergeCards, type LocalCard } from "@/lib/mergeCards";
 
 const MAX_BACKOFF_MS = 60_000;
 const LEGACY_CLEANUP_KEY = "zj-legacy-cleanup-pending";
@@ -70,8 +70,19 @@ function setLegacyCleanupFlag() {
   } catch {}
 }
 
-/** 同一分頁內的初始化依序執行，避免同時建立多把金鑰。 */
-let initChain: Promise<void> = Promise.resolve();
+/** 同一分頁內的初始化與上傳依序執行，避免同時建立多把金鑰，或用較舊的雲端內容蓋掉剛上傳的變更。 */
+let chain: Promise<void> = Promise.resolve();
+
+function runExclusive(task: () => Promise<void>): Promise<void> {
+  const run = chain.then(task);
+  chain = run.catch(() => {});
+  return run;
+}
+
+/** 移除只在本機使用的欄位 */
+function stripLocal(cards: LocalCard[]): DriveCard[] {
+  return cards.map(({ isSynced: _, ...c }) => c);
+}
 
 async function tryDecryptEnvelope(envelope: DataEnvelope, keys: CryptoKey[]): Promise<{ db: DriveDB; key: CryptoKey } | null> {
   for (const key of keys) {
@@ -133,15 +144,12 @@ async function recoverFromHistory(
 export function useDriveSync() {
   const { user, setSyncStatus, setSyncError } = useAuthStore();
   const {
-    cards: storeCards,
     setCards,
-    markCardSynced,
+    applyCloud,
     isInitialized,
     finishInitialization,
-    addCustomMerchant,
     syncQueue,
     setGlobalSyncing,
-    removeFromQueue,
     setCloudFileIds,
     addSyncLog,
   } = useCardStore();
@@ -158,60 +166,82 @@ export function useDriveSync() {
   const primaryEmail = user?.email;
   const legacyUid = user?.uid;
 
+  /** 失敗後等待重試，每次間隔加倍 (2 秒起，最長 1 分鐘) */
+  const scheduleRetry = useCallback(() => {
+    const delay = Math.min(2000 * Math.pow(2, retryCountRef.current), MAX_BACKOFF_MS);
+    retryCountRef.current = Math.min(retryCountRef.current + 1, 5);
+    if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+    retryTimerRef.current = setTimeout(() => {
+      retryTimerRef.current = null;
+      processQueueRef.current();
+    }, delay);
+  }, []);
+
+  /**
+   * v2.40.1 上傳本機變更：先讀取雲端最新內容再合併，避免蓋掉其他裝置的變更。
+   */
   const processQueue = useCallback(async () => {
-    if (workerBusyRef.current || syncQueue.length === 0) return;
-    if (!cloudReadyRef.current || !hiddenIdRef.current || !user?.driveToken || !primaryEmail) return;
-    const { dek } = useVaultStore.getState();
-    if (!dek) return;
-
+    if (workerBusyRef.current || !cloudReadyRef.current || useCardStore.getState().syncQueue.length === 0) return;
     workerBusyRef.current = true;
-    setGlobalSyncing(true);
-    setSyncStatus(true, useAuthStore.getState().lastSync);
+    if (retryTimerRef.current) { clearTimeout(retryTimerRef.current); retryTimerRef.current = null; }
 
-    const batchIds = [...syncQueue];
+    let uploaded = false;
+    const upload = async () => {
+      const token = useAuthStore.getState().user?.driveToken;
+      const fileId = hiddenIdRef.current;
+      const { dek } = useVaultStore.getState();
+      if (!cloudReadyRef.current || !token || !fileId || !dek) return;
+
+      setGlobalSyncing(true);
+      setSyncStatus(true, useAuthStore.getState().lastSync);
+      try {
+        const text = await readDriveText(token, fileId);
+        const envelope = parseEnvelope(text);
+        if (!envelope) throw new Error("雲端資料格式不符，先不寫入。");
+        const cloudDb = await decryptEnvelope(envelope, dek);
+
+        const { cards, customMerchants, deletedIds } = useCardStore.getState();
+        const next: DriveDB = {
+          ...cloudDb,
+          lastModified: Date.now(),
+          cards: stripLocal(mergeCards(cloudDb.cards, cards, false, deletedIds)),
+          customMerchants: Array.from(new Set([...(cloudDb.customMerchants ?? []), ...customMerchants])),
+        };
+        await writeDriveText(token, fileId, await encryptEnvelope(next, dek), addSyncLog);
+
+        applyCloud(next);
+        uploaded = true;
+        setSyncStatus(false, Date.now());
+        setSyncError(false);
+        retryCountRef.current = 0;
+        addSyncLog(`✅ 已同步。`);
+      } catch (e: any) {
+        addSyncLog(`❌ 同步失敗: ${e.message || e}`);
+        setSyncStatus(false, useAuthStore.getState().lastSync);
+        setSyncError(true);
+        scheduleRetry();
+      } finally {
+        setGlobalSyncing(false);
+      }
+    };
 
     try {
-      const currentDB: DriveDB = {
-        version: 1,
-        lastModified: Date.now(),
-        cards: storeCards.map(({ isSynced: _, ...c }) => c) as any,
-        customMerchants: useCardStore.getState().customMerchants,
-      };
-
-      const body = await encryptEnvelope(currentDB, dek);
-      await writeDriveText(user.driveToken, hiddenIdRef.current, body, addSyncLog);
-
-      removeFromQueue(batchIds);
-      batchIds.forEach(id => markCardSynced(id, true));
-
-      setSyncStatus(false, Date.now());
-      setSyncError(false);
-      retryCountRef.current = 0;
-      addSyncLog(`✅ 已同步。`);
-
-    } catch (e: any) {
-      addSyncLog(`❌ 同步失敗: ${e.message || e}`);
-      setSyncStatus(false, useAuthStore.getState().lastSync);
-      setSyncError(true);
-
-      const delay = Math.min(2000 * Math.pow(2, retryCountRef.current), MAX_BACKOFF_MS);
-      retryCountRef.current = Math.min(retryCountRef.current + 1, 5);
-
-      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
-      retryTimerRef.current = setTimeout(() => {
-        workerBusyRef.current = false;
-        processQueue();
-      }, delay);
+      await runExclusive(upload);
     } finally {
       workerBusyRef.current = false;
-      setGlobalSyncing(false);
-      if (useCardStore.getState().syncQueue.length > 0) {
-        setTimeout(() => processQueue(), 100);
-      }
     }
-  }, [user?.driveToken, primaryEmail, syncQueue, storeCards, setGlobalSyncing, removeFromQueue, markCardSynced, setSyncStatus, setSyncError, addSyncLog]);
+    // 上傳途中又有新的變更：接著傳。失敗時則等重試計時器
+    if (uploaded && useCardStore.getState().syncQueue.length > 0) {
+      setTimeout(() => processQueueRef.current(), 100);
+    }
+  }, [applyCloud, setGlobalSyncing, setSyncStatus, setSyncError, addSyncLog, scheduleRetry]);
 
   processQueueRef.current = processQueue;
+
+  useEffect(() => () => {
+    if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+    cloudReadyRef.current = false;
+  }, []);
 
   // ─── 初始化 ───────────────────────────────────────────
   useEffect(() => {
@@ -326,18 +356,18 @@ export function useDriveSync() {
 
         const { db: cleanedDb, changed } = cleanupTrash(cloudDb);
 
-        const localCards = useCardStore.getState().cards;
-        const mergedCards = mergeCards(cleanedDb.cards, localCards, migrated);
-        setCards(mergedCards as any);
-        if (cleanedDb.customMerchants) {
-          cleanedDb.customMerchants.forEach((m) => addCustomMerchant(m));
-        }
+        applyCloud(cleanedDb, migrated);
 
         // 4. 遷移、救援或清理後寫回新格式
         if (migrated || needsWrite || changed || hiddenText.trim() === "") {
-          const toWrite: DriveDB = { ...cleanedDb, cards: mergedCards.map(({ isSynced: _, ...c }) => c) };
+          const { cards, deletedIds, customMerchants } = useCardStore.getState();
+          const toWrite: DriveDB = {
+            ...cleanedDb,
+            cards: stripLocal(mergeCards(cleanedDb.cards, cards, migrated, deletedIds)),
+            customMerchants,
+          };
           await writeDriveText(token, hid, await encryptEnvelope(toWrite, dek), addSyncLog);
-          setCards(mergedCards.map((c) => ({ ...c, isSynced: true })) as any);
+          applyCloud(toWrite);
           if (migrated) {
             // 舊版檔案與歷史版本先保留作為安全網，保留期過後才清除
             setLegacyCleanupFlag();
@@ -388,8 +418,7 @@ export function useDriveSync() {
       }
     };
 
-    const run = initChain.then(init, init);
-    initChain = run.catch(() => {});
+    runExclusive(init);
     return () => {
       cancelled = true;
     };

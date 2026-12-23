@@ -4,6 +4,9 @@ import { merchantLabel } from "@/constants/merchants";
 import Barcode from "react-barcode";
 import { Maximize2, X } from "lucide-react";
 
+// v2.40.1 條碼比畫面寬時等比例縮小，不會被切掉 (全家的條碼比 7-11 長)
+const BARCODE_FIT = "max-w-full h-auto";
+
 interface GiftCardProps {
   card: {
     id: string;
@@ -103,6 +106,7 @@ const GiftCard = memo(({ card, onDelete, onUpdateAmount }: GiftCardProps) => {
           <div className="w-full h-24 flex items-center justify-center">
             <Barcode 
               value={card.barcode} 
+              className={BARCODE_FIT}
               width={1.8} 
               height={80} 
               fontSize={12}
@@ -118,6 +122,7 @@ const GiftCard = memo(({ card, onDelete, onUpdateAmount }: GiftCardProps) => {
             <div className="w-full h-24 flex items-center justify-center">
               <Barcode 
                 value={card.secondaryBarcode} 
+                className={BARCODE_FIT}
                 width={1.8} 
                 height={80} 
                 fontSize={12}
@@ -163,10 +168,10 @@ const GiftCard = memo(({ card, onDelete, onUpdateAmount }: GiftCardProps) => {
            </div>
            
            <div className="w-full flex flex-col gap-12 items-center">
-              <Barcode value={card.barcode} width={2.8} height={160} fontSize={16} margin={10} fontOptions="bold" />
+              <Barcode value={card.barcode} className={BARCODE_FIT} width={2.8} height={160} fontSize={16} margin={10} fontOptions="bold" />
               
               {card.secondaryBarcode && (
-                <Barcode value={card.secondaryBarcode} width={2.8} height={160} fontSize={16} margin={10} fontOptions="bold" />
+                <Barcode value={card.secondaryBarcode} className={BARCODE_FIT} width={2.8} height={160} fontSize={16} margin={10} fontOptions="bold" />
               )}
            </div>
            
