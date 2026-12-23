@@ -142,7 +142,7 @@ async function recoverFromHistory(
 }
 
 export function useDriveSync() {
-  const { user, setSyncStatus, setSyncError } = useAuthStore();
+  const { user, offline, setSyncStatus, setSyncError } = useAuthStore();
   const {
     setCards,
     applyCloud,
@@ -245,10 +245,27 @@ export function useDriveSync() {
 
   // ─── 初始化 ───────────────────────────────────────────
   useEffect(() => {
-    if (!user?.driveToken || !primaryEmail) return;
+    if (!primaryEmail) return;
 
     let cancelled = false;
     cloudReadyRef.current = false;
+
+    // v2.41.0 離線：只讀取本機快取。恢復連線後這個 effect 會重跑，並補傳離線時的變更
+    if (offline || !user?.driveToken) {
+      const loadLocal = async () => {
+        if (cancelled) return;
+        if (useVaultStore.getState().status !== "ready") {
+          const deviceKey = await loadDeviceKey(primaryEmail);
+          if (cancelled) return;
+          if (deviceKey) useVaultStore.getState().setReady(deviceKey);
+          await (useCardStore.persist as any).rehydrate();
+        }
+        setSyncStatus(false, useAuthStore.getState().lastSync);
+        finishInitialization();
+      };
+      void runExclusive(loadLocal);
+      return () => { cancelled = true; };
+    }
 
     const init = async () => {
       setSyncStatus(true, null);
@@ -422,7 +439,7 @@ export function useDriveSync() {
     return () => {
       cancelled = true;
     };
-  }, [user?.driveToken, primaryEmail, legacyUid]);
+  }, [user?.driveToken, primaryEmail, legacyUid, offline]);
 
   useEffect(() => {
     if (isInitialized && cloudReadyRef.current && syncQueue.length > 0) {

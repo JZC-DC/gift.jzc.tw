@@ -14,7 +14,7 @@ import GiftCard from "@/components/GiftCard";
 import Link from "next/link";
 
 export default function Dashboard() {
-  const { user, loading, isSyncing, syncError } = useAuthStore();
+  const { user, loading, isSyncing, syncError, offline } = useAuthStore();
   const { cards, moveToTrash, updateAmount } = useCardStore();
   const router = useRouter();
 
@@ -69,12 +69,13 @@ export default function Dashboard() {
 
         <div className="flex items-center gap-2 bg-white/50 backdrop-blur-md px-3 py-1.5 rounded-full border border-slate-100 shadow-sm">
            <div className={`w-2 h-2 rounded-full ${
+             offline ? 'bg-slate-300' :
              syncError ? 'bg-red-500 animate-pulse shadow-[0_0_8px_red]' : 
              isSyncing ? 'bg-[#34DA4F] animate-pulse shadow-[0_0_8px_#34DA4F]' : 
              'bg-[#34DA4F]'
            }`} />
-           <span className={`text-[9px] font-black uppercase ${syncError ? 'text-red-500' : 'text-slate-400'}`}>
-             {syncError ? 'Sync Error' : 'Drive Sync'}
+           <span className={`text-[9px] font-black uppercase ${syncError && !offline ? 'text-red-500' : 'text-slate-400'}`}>
+             {offline ? '離線' : syncError ? 'Sync Error' : 'Drive Sync'}
            </span>
         </div>
       </header>
@@ -87,7 +88,11 @@ export default function Dashboard() {
                 <Store size={32} className="text-slate-200" />
              </div>
              <h3 className="text-slate-900 font-black text-xl mb-2">尚未存放卡片</h3>
-             <p className="text-slate-400 text-sm font-bold leading-relaxed">正式開始管理您的商品卡<br/>點擊下方按鈕啟動相機</p>
+             {offline ? (
+               <p className="text-slate-400 text-sm font-bold leading-relaxed">目前沒有網路<br/>連線後會顯示雲端的卡片</p>
+             ) : (
+               <p className="text-slate-400 text-sm font-bold leading-relaxed">正式開始管理您的商品卡<br/>點擊下方按鈕啟動相機</p>
+             )}
           </div>
         ) : (
           <div className="w-full h-full flex flex-col justify-center">

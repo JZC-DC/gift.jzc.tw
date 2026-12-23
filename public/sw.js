@@ -1,1 +1,135 @@
-if(!self.define){let e,s={};const a=(a,n)=>(a=new URL(a+".js",n).href,s[a]||new Promise(s=>{if("document"in self){const e=document.createElement("script");e.src=a,e.onload=s,document.head.appendChild(e)}else e=a,importScripts(a),s()}).then(()=>{let e=s[a];if(!e)throw new Error(`Module ${a} didn’t register its module`);return e}));self.define=(n,i)=>{const t=e||("document"in self?document.currentScript.src:"")||location.href;if(s[t])return;let c={};const r=e=>a(e,t),f={module:{uri:t},exports:c,require:r};s[t]=Promise.all(n.map(e=>f[e]||r(e))).then(e=>(i(...e),c))}}define(["./workbox-4754cb34"],function(e){"use strict";importScripts(),self.skipWaiting(),e.clientsClaim(),e.precacheAndRoute([{url:"/_next/app-build-manifest.json",revision:"ea73a1d721d63ddab2503f0e3a55c521"},{url:"/_next/static/chunks/101-cb5dba14f7c31c74.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/173-f57ea921295ab2c4.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/201-15c1916b2b503647.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/31-1b20725daebd5565.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/4bd1b696-033d5c2c8b712170.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/517-19e61a3593f92518.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/612.da97adcb8dc398b8.js",revision:"da97adcb8dc398b8"},{url:"/_next/static/chunks/650-0687403ece6c9ee4.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/7-bc86f94151e0ecfa.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/908-4509d8da4ff92686.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/app/_not-found/page-a4e47fe2bff9459f.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/app/api/auth/%5B...nextauth%5D/route-183d4bb88fb96427.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/app/dashboard/page-77eb62df0ea33b2b.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/app/layout-fb2743426dbbecce.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/app/page-1daf2539301f9afb.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/app/privacy/page-28701c704b2d0ef5.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/app/scan/page-34ee2306dd6f2ce9.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/app/settings/page-363e198a064ceb09.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/framework-6b27c2b7aa38af2d.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/main-app-825abffa5be215e9.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/main-da874e8b9ec9df7a.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/pages/_app-d23763e3e6c904ff.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/pages/_error-9b7125ad1a1e68fa.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/chunks/polyfills-42372ed130431b0a.js",revision:"846118c33b2c0e922d7b3a7676f81f6f"},{url:"/_next/static/chunks/webpack-5464bbe1ed042faf.js",revision:"jfuYNW_-RkUfreLmSMhw4"},{url:"/_next/static/css/48e8ba1c994f056a.css",revision:"48e8ba1c994f056a"},{url:"/_next/static/jfuYNW_-RkUfreLmSMhw4/_buildManifest.js",revision:"e912075972ce74faa63a1e0fa77a0514"},{url:"/_next/static/jfuYNW_-RkUfreLmSMhw4/_ssgManifest.js",revision:"b6652df95db52feb4daf4eca35380933"},{url:"/_next/static/media/19cfc7226ec3afaa-s.woff2",revision:"9dda5cfc9a46f256d0e131bb535e46f8"},{url:"/_next/static/media/21350d82a1f187e9-s.woff2",revision:"4e2553027f1d60eff32898367dd4d541"},{url:"/_next/static/media/8e9860b6e62d6359-s.woff2",revision:"01ba6c2a184b8cba08b0d57167664d75"},{url:"/_next/static/media/ba9851c3c22cd980-s.woff2",revision:"9e494903d6b0ffec1a1e14d34427d44d"},{url:"/_next/static/media/c5fe6dc8356a8c31-s.woff2",revision:"027a89e9ab733a145db70f09b8a18b42"},{url:"/_next/static/media/df0a9ae256c0569c-s.woff2",revision:"d54db44de5ccb18886ece2fda72bdfe0"},{url:"/_next/static/media/e4af272ccee01ff0-s.p.woff2",revision:"65850a373e258f1c897a2b3d75eb74de"},{url:"/file.svg",revision:"d09f95206c3fa0bb9bd9fefabfd0ea71"},{url:"/globe.svg",revision:"2aaafa6a49b6563925fe440891e32717"},{url:"/icons/apple-touch-icon.png",revision:"d3b021bb4b2d06604c58d86a4f3e54c8"},{url:"/icons/icon-192x192.png",revision:"d3b021bb4b2d06604c58d86a4f3e54c8"},{url:"/icons/icon-512x512.png",revision:"d3b021bb4b2d06604c58d86a4f3e54c8"},{url:"/logo.png",revision:"d3b021bb4b2d06604c58d86a4f3e54c8"},{url:"/logo.svg",revision:"c32a1d499fdb1d4c6b38dca2e4a75bfb"},{url:"/manifest.json",revision:"ef4693098d32f1a9412d3f4b21e1b4f3"},{url:"/next.svg",revision:"8e061864f388b47f33a1c3780831193e"},{url:"/vercel.svg",revision:"c0af2f507b369b085b35ef4bbe3bcf1e"},{url:"/window.svg",revision:"a2760511c65806022ad20adf74370ff3"}],{ignoreURLParametersMatching:[]}),e.cleanupOutdatedCaches(),e.registerRoute("/",new e.NetworkFirst({cacheName:"start-url",plugins:[{cacheWillUpdate:async({request:e,response:s,event:a,state:n})=>s&&"opaqueredirect"===s.type?new Response(s.body,{status:200,statusText:"OK",headers:s.headers}):s}]}),"GET"),e.registerRoute(/^https:\/\/fonts\.(?:gstatic)\.com\/.*/i,new e.CacheFirst({cacheName:"google-fonts-webfonts",plugins:[new e.ExpirationPlugin({maxEntries:4,maxAgeSeconds:31536e3})]}),"GET"),e.registerRoute(/^https:\/\/fonts\.(?:googleapis)\.com\/.*/i,new e.StaleWhileRevalidate({cacheName:"google-fonts-stylesheets",plugins:[new e.ExpirationPlugin({maxEntries:4,maxAgeSeconds:604800})]}),"GET"),e.registerRoute(/\.(?:eot|otf|ttc|ttf|woff|woff2|font.css)$/i,new e.StaleWhileRevalidate({cacheName:"static-font-assets",plugins:[new e.ExpirationPlugin({maxEntries:4,maxAgeSeconds:604800})]}),"GET"),e.registerRoute(/\.(?:jpg|jpeg|gif|png|svg|ico|webp)$/i,new e.StaleWhileRevalidate({cacheName:"static-image-assets",plugins:[new e.ExpirationPlugin({maxEntries:64,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\/_next\/image\?url=.+$/i,new e.StaleWhileRevalidate({cacheName:"next-image",plugins:[new e.ExpirationPlugin({maxEntries:64,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\.(?:mp3|wav|ogg)$/i,new e.CacheFirst({cacheName:"static-audio-assets",plugins:[new e.RangeRequestsPlugin,new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\.(?:mp4)$/i,new e.CacheFirst({cacheName:"static-video-assets",plugins:[new e.RangeRequestsPlugin,new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\.(?:js)$/i,new e.StaleWhileRevalidate({cacheName:"static-js-assets",plugins:[new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\.(?:css|less)$/i,new e.StaleWhileRevalidate({cacheName:"static-style-assets",plugins:[new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\/_next\/data\/.+\/.+\.json$/i,new e.StaleWhileRevalidate({cacheName:"next-data",plugins:[new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(/\.(?:json|xml|csv)$/i,new e.NetworkFirst({cacheName:"static-data-assets",plugins:[new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(({url:e})=>{if(!(self.origin===e.origin))return!1;const s=e.pathname;return!s.startsWith("/api/auth/")&&!!s.startsWith("/api/")},new e.NetworkFirst({cacheName:"apis",networkTimeoutSeconds:10,plugins:[new e.ExpirationPlugin({maxEntries:16,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(({url:e})=>{if(!(self.origin===e.origin))return!1;return!e.pathname.startsWith("/api/")},new e.NetworkFirst({cacheName:"others",networkTimeoutSeconds:10,plugins:[new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:86400})]}),"GET"),e.registerRoute(({url:e})=>!(self.origin===e.origin),new e.NetworkFirst({cacheName:"cross-origin",networkTimeoutSeconds:10,plugins:[new e.ExpirationPlugin({maxEntries:32,maxAgeSeconds:3600})]}),"GET")});
+/**
+ * ZJ Card 離線程式 (Service Worker, v2.41.0)
+ *
+ * - 頁面：一律先向網路要最新版，連不上、太久沒回應或伺服器故障時，才用手機裡存的那份。
+ * - 程式檔 (/_next/static)：檔名含版本雜湊，內容不會變，先用手機裡的。
+ * - 登入、Google Drive 等其他請求完全不經手。存下來的頁面不含任何卡片或帳號資料。
+ *
+ * 要停用離線功能：用 scripts/sw-disable.js 的內容取代本檔 (網址必須維持 /sw.js)。
+ */
+const PAGES_CACHE = "zj-pages-v1";
+const STATIC_CACHE = "zj-static-v1";
+const PAGES = ["/dashboard", "/settings", "/scan"];
+const EXTRAS = ["/logo.png"];
+const TIMEOUT_MS = 3000;
+
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+  // 失敗也沒關係，下次連網打開頁面時會再存
+  event.waitUntil(refreshAll().catch(() => {}));
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil((async () => {
+    // 清掉早期離線套件留下的快取
+    const names = await caches.keys();
+    await Promise.all(names.filter((n) => n !== PAGES_CACHE && n !== STATIC_CACHE).map((n) => caches.delete(n)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (request.mode === "navigate") {
+    if (PAGES.includes(url.pathname) || url.pathname === "/") event.respondWith(handlePage(event, url.pathname));
+    return;
+  }
+  if (url.pathname.startsWith("/_next/static/") || EXTRAS.includes(url.pathname)) {
+    event.respondWith(handleStatic(request));
+  }
+});
+
+async function handlePage(event, path) {
+  const saved = path === "/" ? null : await caches.match(path, { cacheName: PAGES_CACHE });
+  const network = fetch(event.request);
+  let timer;
+  try {
+    const response = await (saved
+      ? Promise.race([network, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("timeout")), TIMEOUT_MS); })])
+      : network);
+    if (response.status >= 500 && saved) return saved;
+    if (response.ok && path !== "/") event.waitUntil(refreshIfChanged(path, response.clone()).catch(() => {}));
+    return response;
+  } catch {
+    network.catch(() => {});
+    return saved ?? offlineNotice(!!(await caches.match("/dashboard", { cacheName: PAGES_CACHE })));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function handleStatic(request) {
+  const saved = await caches.match(request, { cacheName: STATIC_CACHE, ignoreSearch: true });
+  if (saved) return saved;
+  const response = await fetch(request);
+  if (response.ok) {
+    const cache = await caches.open(STATIC_CACHE);
+    await cache.put(request, response.clone()).catch(() => {});
+  }
+  return response;
+}
+
+/** 頁面用到的程式檔清單，也用來判斷是不是新版本 */
+function assetsOf(html) {
+  const found = html.match(/\/_next\/static\/[^"'\\\s<>()?]+\.(?:js|css|woff2)/g) || [];
+  return [...new Set(found)].sort();
+}
+
+async function refreshIfChanged(path, response) {
+  const saved = await caches.match(path, { cacheName: PAGES_CACHE });
+  const latest = assetsOf(await response.text());
+  if (saved && assetsOf(await saved.text()).join() === latest.join()) return;
+  await refreshAll();
+}
+
+let refreshing = null;
+function refreshAll() {
+  refreshing ??= doRefresh().finally(() => { refreshing = null; });
+  return refreshing;
+}
+
+/** 三個頁面和程式檔全部下載成功才一起換新，途中斷線就保留原本能用的那一份 */
+async function doRefresh() {
+  const pages = await Promise.all(PAGES.map(async (path) => {
+    const response = await fetch(path, { cache: "no-store", credentials: "same-origin" });
+    // 未登入時會被轉到首頁，不能存
+    if (!response.ok || response.redirected) throw new Error(`page ${path}`);
+    return { path, response, assets: assetsOf(await response.clone().text()) };
+  }));
+
+  const wanted = new Set([...pages.flatMap((p) => p.assets), ...EXTRAS]);
+  const statics = await caches.open(STATIC_CACHE);
+  await Promise.all([...wanted].map(async (asset) => {
+    if (await statics.match(asset, { ignoreSearch: true })) return;
+    const response = await fetch(asset);
+    if (!response.ok) throw new Error(`asset ${asset}`);
+    await statics.put(asset, response);
+  }));
+
+  const cache = await caches.open(PAGES_CACHE);
+  const isUpdate = (await cache.keys()).length > 0;
+  await Promise.all(pages.map((p) => cache.put(p.path, p.response)));
+
+  // 換版後移除舊版程式檔
+  if (isUpdate) {
+    const keys = await statics.keys();
+    await Promise.all(keys.filter((k) => !wanted.has(new URL(k.url).pathname)).map((k) => statics.delete(k)));
+  }
+}
+
+function offlineNotice(canOpen) {
+  const body = canOpen
+    ? `<p style="margin:0;color:#64748b">這台裝置登入過，可以直接打開卡包。</p>
+<a href="/dashboard" style="background:#0f172a;color:#34DA4F;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:800">打開卡包</a>`
+    : `<p style="margin:0;color:#64748b">請連上網路後再登入。</p>`;
+  return new Response(
+    `<!doctype html><html lang="zh-TW"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>目前沒有網路｜ZJ Card</title>
+<body style="margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:system-ui,sans-serif;background:#f8fafc;color:#0f172a;text-align:center">
+<h1 style="font-size:22px;margin:0">目前沒有網路</h1>${body}</body></html>`,
+    { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } },
+  );
+}
