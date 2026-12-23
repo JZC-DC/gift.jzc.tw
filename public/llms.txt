@@ -21,6 +21,8 @@
 
 - [官網首頁與功能介紹](https://gift.jzc.tw/)
 - [股東紀念品禮物卡轉雲端教學](https://gift.jzc.tw/shareholder-gift-cards)
+- [7-11 商品卡放進手機教學](https://gift.jzc.tw/blog/7-11-gift-card)：實體商品卡不能存進 OPENPOINT 時的做法、餘額查詢、使用限制
+- [部落格：禮物卡使用教學](https://gift.jzc.tw/blog)
 - [隱私權政策](https://gift.jzc.tw/privacy)
 - [GitHub 原始碼](https://github.com/JZC-DC/gift.jzc.tw)
 
