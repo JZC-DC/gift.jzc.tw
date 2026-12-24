@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   Ban, Check, ChevronDown, Cigarette, CreditCard, Gamepad2, Headphones, IdCard, Infinity as InfinityIcon,
-  KeyRound, Link2, MapPin, Maximize2, Package, Pencil, ReceiptText, ScanBarcode, Smartphone, Store, Ticket, X,
+  Link2, KeyRound, MapPin, Maximize2, Package, Pencil, ReceiptText, ScanBarcode, ShieldAlert, Smartphone, Store, Ticket, X,
 } from "lucide-react";
 import SiteHeader from "@/components/landing/SiteHeader";
 import SiteFooter from "@/components/landing/SiteFooter";
@@ -67,10 +67,17 @@ const BALANCE = [
 ];
 
 const NOTES = [
-  { icon: IdCard, t: "實體卡先留著", d: "退貨和換卡都需要實體卡。第一次用手機條碼結帳時，也請把卡帶在身上。" },
   { icon: InfinityIcon, t: "沒有使用期限", d: "可以分次用到餘額歸零，也可以一次用好幾張，但不能把餘額合併到同一張卡。" },
   { icon: MapPin, t: "只能在台灣的 7-11 門市用", d: "不適用星巴克、康是美等關係企業。" },
   { icon: KeyRound, t: "卡號等同現金", d: "不要把條碼截圖傳給不信任的人。" },
+];
+
+const DISCLAIMER = [
+  "ZJ Card 由 JZC Design 獨立開發，不是 7-11 的官方服務，與統一超商沒有合作或隸屬關係。",
+  "ZJ Card 只幫你記錄條碼和餘額，不能取代實體商品卡。門市能不能刷手機條碼，以現場為準。",
+  "ZJ Card 顯示的餘額由你自己輸入，實際餘額以 7-11 的紀錄為準。",
+  "因丟棄或遺失實體卡、餘額記錯，或門市無法刷手機條碼造成的損失，ZJ Card 不負賠償責任。",
+  "本文整理自公開資料與實際使用經驗，規則可能變動，請以 7-11 最新公告為準。",
 ];
 
 const CANNOT_BUY = [
@@ -186,9 +193,20 @@ export default function GiftCard711Page() {
               <p className="mt-3 leading-relaxed text-slate-300">結帳時放大條碼給店員刷。ZJ Card 免費，也不用下載 App。</p>
               <p className="mt-4 flex items-start gap-2 text-sm font-bold leading-relaxed text-[#5CF777]">
                 <Check size={18} strokeWidth={3} className="mt-0.5 shrink-0" aria-hidden="true" />
-                2026 年 12 月在 7-11 門市實測，用手機條碼結帳成功。
+                實際在 7-11 門市試過，用手機條碼結帳成功。
               </p>
               <LoginButton variant="light" className="mt-6 w-full sm:w-auto" />
+            </div>
+
+            {/* 保留實體卡 */}
+            <div role="note" className="mt-4 flex gap-4 rounded-[2rem] bg-amber-100 p-6 text-amber-950 md:items-center md:px-10">
+              <IdCard size={32} className="shrink-0 text-amber-700" aria-hidden="true" />
+              <div>
+                <p className="text-lg font-black"><span className="inline-block">存進手機後，</span><span className="inline-block">實體商品卡先不要丟</span></p>
+                <p className="mt-1 text-pretty leading-relaxed">
+                  請留到餘額用完，也確定不用退貨為止。退貨和換卡都需要實體卡，門市刷不了手機條碼時也能拿出來用。
+                </p>
+              </div>
             </div>
 
             {/* 目錄 */}
@@ -339,6 +357,21 @@ export default function GiftCard711Page() {
                   </details>
                 ))}
               </div>
+            </div>
+          </section>
+
+          {/* 免責聲明 */}
+          <section aria-labelledby="disclaimer-h" className="px-4 pb-14 md:px-6 md:pb-20">
+            <div className="mx-auto max-w-3xl rounded-[2rem] bg-white p-6 ring-1 ring-slate-200 md:p-8">
+              <h2 id="disclaimer-h" className="flex items-center gap-2 text-lg font-black">
+                <ShieldAlert size={22} className="text-slate-500" aria-hidden="true" /> 免責聲明
+              </h2>
+              <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-600 marker:text-slate-300">
+                {DISCLAIMER.map((d) => <li key={d}>{d}</li>)}
+              </ul>
+              <p className="mt-4 text-sm text-slate-600">
+                完整條款請看<Link href="/privacy" className="font-bold text-slate-700 underline underline-offset-4">隱私權政策與使用者條款</Link>。
+              </p>
             </div>
           </section>
         </article>
