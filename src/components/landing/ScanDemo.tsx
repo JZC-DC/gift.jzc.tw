@@ -174,7 +174,7 @@ export default function ScanDemo() {
       aria-label="示意動畫：實體禮物卡滑進手機後，變成 ZJ Card 卡包裡的電子卡，張數與總餘額自動增加"
     >
       {/* 手機落在底色上的影子 */}
-      <div className="zj-phone-shadow absolute inset-x-3 bottom-0 top-8 rounded-[54px]" />
+      <div className="zj-phone-shadow pointer-events-none absolute" />
 
       {/* 實體卡：在手機後面 */}
       <div

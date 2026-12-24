@@ -137,9 +137,7 @@ export default function Home() {
 
       <main className="flex-1 overflow-x-hidden">
         {/* Hero */}
-        <section id="hero" className="relative overflow-hidden lg:h-[680px]">
-          {/* 品牌綠色塊：手機放在上面，實體卡從左邊的白底滑進來 */}
-          <div className="absolute inset-x-0 bottom-0 h-[500px] bg-[#34DA4F] lg:left-[58%] lg:h-full" aria-hidden="true" />
+        <section id="hero" className="relative overflow-hidden bg-gradient-to-b from-slate-50 to-slate-200/70 lg:h-[680px]">
           <div className="relative mx-auto max-w-6xl px-4 pt-8 md:px-6 lg:flex lg:h-full lg:items-center lg:pt-0">
             <div className="relative z-10 space-y-5 lg:max-w-[33rem] lg:space-y-7">
               <p className="text-sm font-bold text-slate-600">7-11 禮物卡・全家禮物卡・股東紀念品</p>
