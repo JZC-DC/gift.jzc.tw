@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ScanBarcode, Cloud, Wallet, Maximize2, Trash2, Layers, ArrowRight, Check, X,
-  Smartphone, Laptop, RotateCcw, Gift, HeartHandshake, Coffee,
+  Smartphone, Laptop, RotateCcw, HeartHandshake, Coffee,
 } from "lucide-react";
 import SiteHeader from "@/components/landing/SiteHeader";
 import SiteFooter from "@/components/landing/SiteFooter";
@@ -137,34 +137,37 @@ export default function Home() {
 
       <main className="flex-1 overflow-x-hidden">
         {/* Hero */}
-        <section id="hero" className="relative">
-          <div className="pointer-events-none absolute left-[-10%] top-[-20%] h-[50vw] w-[50vw] rounded-full bg-[#34DA4F]/10 blur-[100px]" aria-hidden="true" />
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-12 pt-6 md:gap-16 md:grid-cols-[1.1fr_1fr] md:px-6 md:pb-24 md:pt-16">
-            <div className="relative space-y-5 md:space-y-7">
-              <p className="inline-flex items-center gap-2 rounded-full border border-[#34DA4F]/20 bg-[#34DA4F]/10 px-3 py-1 text-xs font-black text-[#0EBE2C]">
-                <Gift size={14} aria-hidden="true" /> 7-11 禮物卡・全家禮物卡・股東紀念品
-              </p>
-              <h1 className="text-[2.4rem] font-black leading-[1.12] tracking-tight md:text-6xl">
+        <section id="hero" className="relative overflow-hidden lg:h-[680px]">
+          {/* 品牌綠色塊：手機放在上面，實體卡從左邊的白底滑進來 */}
+          <div className="absolute inset-x-0 bottom-0 h-[500px] bg-[#34DA4F] lg:left-[58%] lg:h-full" aria-hidden="true" />
+          <div className="relative mx-auto max-w-6xl px-4 pt-8 md:px-6 lg:flex lg:h-full lg:items-center lg:pt-0">
+            <div className="relative z-10 space-y-5 lg:max-w-[33rem] lg:space-y-7">
+              <p className="text-sm font-bold text-slate-600">7-11 禮物卡・全家禮物卡・股東紀念品</p>
+              <h1 className="text-[2.6rem] font-black leading-[1.14] tracking-tight md:text-6xl">
                 實體禮物卡，
                 <br />
-                <span className="bg-gradient-to-r from-[#0EBE2C] to-[#34DA4F] bg-clip-text text-transparent">一掃變成雲端卡包</span>
+                <span className="text-[#0A9F24]">一掃變成雲端卡包</span>
               </h1>
-              <p className="max-w-md text-base font-bold text-slate-500 md:text-lg">
-                掃卡背條碼 → 存進手機 → 結帳出示。
-                <br className="hidden sm:block" />
+              <p className="max-w-md text-base font-bold leading-relaxed text-slate-600 md:text-lg">
+                掃卡背條碼，存進手機，結帳出示。
+                <br />
                 免費、免下載、加密存在你的 Google Drive。
               </p>
-              <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="flex flex-col gap-3 sm:flex-row lg:flex-col lg:items-start xl:flex-row">
                 <LoginButton className="w-full sm:w-auto" />
                 <Link
                   href="/shareholder-gift-cards"
-                  className="flex items-center justify-center gap-2 rounded-3xl border border-slate-200 bg-white px-6 py-4 font-black text-slate-700 transition-all hover:border-slate-300 active:scale-95"
+                  className="flex items-center justify-center gap-2 rounded-3xl px-6 py-3 font-black text-slate-700 transition-all hover:text-slate-900 active:scale-95 sm:py-4"
                 >
                   股東紀念品怎麼轉？ <ArrowRight size={18} aria-hidden="true" />
                 </Link>
               </div>
             </div>
-            <ScanDemo />
+            <div className="relative mt-6 h-[540px] lg:absolute lg:inset-y-0 lg:right-6 lg:mt-0 lg:h-auto lg:w-[300px] xl:right-16">
+              <div className="absolute left-1/2 top-3 ml-[-100px] origin-top rotate-[7deg] scale-[0.94] lg:left-0 lg:top-[58px] lg:ml-0 lg:scale-[1.08]">
+                <ScanDemo />
+              </div>
+            </div>
           </div>
         </section>
 

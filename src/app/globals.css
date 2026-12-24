@@ -105,3 +105,16 @@ body {
 .zj-range::-moz-range-track { height: 10px; border-radius: 9999px; background: #e2e8f0; }
 .zj-range::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -10px; border-radius: 9999px; background: #34DA4F; border: 4px solid #fff; box-shadow: 0 4px 12px rgba(52,218,79,.45); }
 .zj-range::-moz-range-thumb { width: 26px; height: 26px; border-radius: 9999px; background: #34DA4F; border: 4px solid #fff; box-shadow: 0 4px 12px rgba(52,218,79,.45); }
+
+/* ── 首頁手機示意：機身、玻璃、實體卡材質 (v2.43.0) ───────── */
+.zj-frame {
+  background: linear-gradient(100deg, #6b7077 0%, #d9dce0 2.5%, #83888f 6%, #4b4f56 14%, #5b6067 50%, #41454b 88%, #8d9299 95%, #e4e6e9 98%, #6b7077 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.75), inset 0 -1px 1px rgba(0, 0, 0, 0.5);
+}
+.zj-key { background: linear-gradient(180deg, #3c4046, #8b9097 12%, #6a6f76 88%, #2f3237); }
+.zj-lens { background: radial-gradient(circle at 38% 35%, #3f5d92 0 14%, #14213d 42%, #06080d 72%); }
+.zj-glare { background: linear-gradient(118deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.1) 24%, transparent 24.3%); }
+.zj-phone-shadow { box-shadow: 14px 18px 26px -4px rgba(4, 60, 14, 0.36), 30px 46px 60px -8px rgba(4, 60, 14, 0.3); }
+.zj-plastic { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 1px 1px rgba(4, 40, 12, 0.3), 10px 16px 24px -4px rgba(4, 50, 14, 0.32); }
+.zj-digital { box-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.05); transition: top 0.5s cubic-bezier(0.22, 1, 0.36, 1), bottom 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) { .zj-digital { transition: none; } }
