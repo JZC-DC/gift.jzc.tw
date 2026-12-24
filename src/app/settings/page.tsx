@@ -179,7 +179,7 @@ export default function SettingsPage() {
         <section className="bg-white p-7 rounded-[2.5rem] border border-slate-100 shadow-sm flex flex-col gap-5 relative overflow-hidden">
            <div className="flex justify-between items-center z-10">
               <div className="space-y-1">
-                 <h3 className="text-[10px] font-black text-[#34DA4F] uppercase tracking-[0.2em]">Synchronization</h3>
+                 <h3 className="text-[10px] font-black text-[#34DA4F] uppercase tracking-[0.2em]">雲端同步</h3>
                  <div className="flex items-center gap-2">
                     <p className="text-xl font-black text-slate-800">帳號自動同步</p>
                  </div>

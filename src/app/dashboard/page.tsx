@@ -14,7 +14,7 @@ import GiftCard from "@/components/GiftCard";
 import Link from "next/link";
 
 export default function Dashboard() {
-  const { user, loading, isSyncing, syncError, offline } = useAuthStore();
+  const { user, loading, isSyncing, lastSync, syncError, offline } = useAuthStore();
   const { cards, moveToTrash, updateAmount } = useCardStore();
   const router = useRouter();
 
@@ -75,7 +75,7 @@ export default function Dashboard() {
              'bg-[#34DA4F]'
            }`} />
            <span className={`text-[9px] font-black uppercase ${syncError && !offline ? 'text-red-500' : 'text-slate-400'}`}>
-             {offline ? '離線' : syncError ? 'Sync Error' : 'Drive Sync'}
+             {offline ? '離線' : syncError ? '同步失敗' : isSyncing ? '同步中' : lastSync ? '已同步' : '雲端同步'}
            </span>
         </div>
       </header>
