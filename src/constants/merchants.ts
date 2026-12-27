@@ -36,6 +36,12 @@ export const BUILTIN_SCAN_MERCHANTS = ["7-11", "全家"];
 /** 掃描頁標示「即將開放」、暫時不能選的商家；重新開放時從這裡移除即可 (v2.43.2) */
 export const COMING_SOON_SCAN_MERCHANTS = ["全家"];
 
+/** 即將開放的商家，搶先測試名單內的帳號可以先用 (v2.44.0，名單見 lib/earlyAccess.ts) */
+export function scanMerchantState(id: string, earlyAccess: boolean): "open" | "testing" | "soon" {
+  if (!COMING_SOON_SCAN_MERCHANTS.includes(id)) return "open";
+  return earlyAccess ? "testing" : "soon";
+}
+
 export const MAX_MERCHANT_NAME = 20;
 
 /**

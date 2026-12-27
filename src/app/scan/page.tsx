@@ -4,16 +4,18 @@ import { useEffect, useState, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useScanner } from "@/hooks/useScanner";
 import ScannerOverlay from "@/components/ScannerOverlay";
+import { useAuthStore } from "@/store/useAuthStore";
 import { useCardStore } from "@/store/useCardStore";
 import { ScanLine, ChevronLeft } from "lucide-react";
 import { profileForMerchant } from "@/constants/scannerProfiles";
-import { BUILTIN_SCAN_MERCHANTS, COMING_SOON_SCAN_MERCHANTS, merchantLabel } from "@/constants/merchants";
+import { BUILTIN_SCAN_MERCHANTS, merchantLabel, scanMerchantState } from "@/constants/merchants";
 
 const QUICK_AMOUNTS = [35, 50, 100, 200];
 
 export default function ScanPage() {
   const router = useRouter();
   const { addCard, cards } = useCardStore();
+  const earlyAccess = useAuthStore((state) => state.user?.earlyAccess === true);
 
   const [isReadyToScan, setIsReadyToScan] = useState(false);
   const [merchant, setMerchant] = useState("7-11");
@@ -176,7 +178,8 @@ export default function ScanPage() {
                 </div>
                 <div className="flex gap-2 overflow-x-auto pb-4 pt-1 scrollbar-hide snap-x">
                   {merchantOptions.map((m) => {
-                    const comingSoon = COMING_SOON_SCAN_MERCHANTS.includes(m);
+                    const state = scanMerchantState(m, earlyAccess);
+                    const comingSoon = state === "soon";
                     return (
                       <button
                         key={m}
@@ -186,6 +189,7 @@ export default function ScanPage() {
                       >
                         {merchantLabel(m)}
                         {comingSoon && <span className="ml-2 text-xs font-bold">即將開放</span>}
+                        {state === "testing" && <span className="ml-2 text-xs font-bold">測試中</span>}
                       </button>
                     );
                   })}
