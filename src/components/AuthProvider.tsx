@@ -71,7 +71,7 @@ export function SessionSync() {
         email: session.user?.email || null,
         displayName: session.user?.name || null,
       };
-      setUser({ ...account, driveToken: (session as any).accessToken || null });
+      setUser({ ...account, driveToken: (session as any).accessToken || null, earlyAccess: (session as any).earlyAccess === true });
       setOffline(false);
       if (account.email) saveIdentity({ ...account, email: account.email });
       return;

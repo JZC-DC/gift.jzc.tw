@@ -36,6 +36,13 @@ describe('SessionSync', () => {
     expect(localStorage.getItem(KEY)).not.toContain('tok');
   });
 
+  it('passes on early access, and defaults to no', async () => {
+    await render(signedIn, 'authenticated');
+    expect(s().user?.earlyAccess).toBe(false);
+    await render({ ...signedIn, earlyAccess: true }, 'authenticated');
+    expect(s().user?.earlyAccess).toBe(true);
+  });
+
   it.each([
     ['the network is down', async () => { throw new TypeError('failed'); }],
     ['the server has an error', async () => new Response('{}', { status: 500 })],

@@ -5,6 +5,8 @@ interface User {
   email: string | null;
   displayName: string | null;
   driveToken?: string | null;
+  /** v2.44.0 在搶先測試名單內，可以先用還沒開放的功能 */
+  earlyAccess?: boolean;
 }
 
 interface AuthStore {

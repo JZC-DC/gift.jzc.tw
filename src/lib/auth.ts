@@ -1,5 +1,6 @@
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
+import { isEarlyAccess } from "@/lib/earlyAccess";
 
 /**
  * 使用 refresh_token 取得新的 access_token
@@ -75,6 +76,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       // 確保跨裝置一致性
       (session as any).uid = token.uid || token.sub; 
       (session as any).error = token.error; 
+      (session as any).earlyAccess = isEarlyAccess(token.email);
       return session;
     },
   },
