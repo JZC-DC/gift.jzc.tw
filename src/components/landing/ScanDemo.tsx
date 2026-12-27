@@ -15,9 +15,9 @@ import { FakeBars } from "./CardMock";
  */
 const DEMO_CARDS = [
   { merchant: "7-11", amount: 100, seed: 42, skin: "from-orange-400 to-orange-600" },
-  { merchant: "全家", amount: 200, seed: 77, skin: "from-sky-400 to-sky-600" },
+  { merchant: "7-11", amount: 200, seed: 77, skin: "from-orange-400 to-orange-600" },
   { merchant: "7-11", amount: 50, seed: 23, skin: "from-orange-400 to-orange-600" },
-  { merchant: "全家", amount: 100, seed: 11, skin: "from-sky-400 to-sky-600" },
+  { merchant: "7-11", amount: 100, seed: 11, skin: "from-orange-400 to-orange-600" },
 ];
 
 // 位移：0 = 完全收進手機，負值 = 還在手機左邊

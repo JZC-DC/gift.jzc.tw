@@ -111,7 +111,7 @@ export default function GiftCalculator() {
         </div>
         <div className="mt-4 flex gap-4 text-[10px] font-bold text-slate-400">
           <span className="flex items-center gap-1"><span className="h-2 w-3 rounded-sm bg-[#34DA4F]" /> 7-11</span>
-          <span className="flex items-center gap-1"><span className="h-2 w-3 rounded-sm bg-sky-400" /> 全家</span>
+          <span className="flex items-center gap-1"><span className="h-2 w-3 rounded-sm bg-sky-400" /> 全家（即將開放）</span>
           <span className="ml-auto">示意</span>
         </div>
       </div>

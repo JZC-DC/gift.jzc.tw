@@ -40,7 +40,7 @@ export const metadata: Metadata = {
 
 const STATS = [
   { big: "$0", small: "完全免費・無廣告" },
-  { big: "2", small: "7-11・全家禮物卡" },
+  { big: "7-11", small: "全家即將開放" },
   { big: "256", small: "位元 AES 加密" },
   { big: "0", small: "筆個資留在我們這" },
 ];
@@ -102,7 +102,6 @@ export default function Home() {
         offers: { "@type": "Offer", price: "0", priceCurrency: "TWD" },
         featureList: [
           "掃描 7-11 禮物卡條碼",
-          "掃描全家禮物卡卡號與密碼雙條碼",
           "批量掃描多張禮物卡",
           "禮物卡餘額記錄與總餘額統計",
           "結帳時全螢幕出示條碼",
@@ -140,7 +139,7 @@ export default function Home() {
         <section id="hero" className="relative overflow-hidden bg-gradient-to-b from-slate-50 to-slate-200/70 lg:h-[680px]">
           <div className="relative mx-auto max-w-6xl px-4 pt-8 md:px-6 lg:flex lg:h-full lg:items-center lg:pt-0">
             <div className="relative z-10 space-y-5 lg:max-w-[33rem] lg:space-y-7">
-              <p className="text-sm font-bold text-slate-600">7-11 禮物卡・全家禮物卡・股東紀念品</p>
+              <p className="text-sm font-bold text-slate-600">7-11 禮物卡・股東紀念品・全家即將開放</p>
               <h1 className="text-[2.6rem] font-black leading-[1.14] tracking-tight md:text-6xl">
                 實體禮物卡，
                 <br />
@@ -196,7 +195,7 @@ export default function Home() {
             <h2 className="text-center text-[1.7rem] font-black leading-tight tracking-tight md:text-4xl">一支手機，管好所有禮物卡</h2>
             <div className="mt-10 md:mt-12">
               <SwipeRow label="功能介紹" desktopClassName="md:grid md:grid-cols-3 md:grid-rows-2 md:gap-4">
-              <Bento className="md:row-span-2 bg-gradient-to-b from-white to-[#34DA4F]/5" title="掃描條碼，自動建卡" line="卡號＋密碼一次讀，全家雙條碼自動分辨">
+              <Bento className="md:row-span-2 bg-gradient-to-b from-white to-[#34DA4F]/5" title="掃描條碼，自動建卡" line="卡號＋密碼一次讀，全家即將開放">
                 <div className="relative w-full max-w-[220px] rounded-2xl bg-white p-4 shadow-lg ring-1 ring-slate-100">
                   <ScanBarcode className="absolute -right-3 -top-3 rounded-xl bg-[#34DA4F] p-1.5 text-white shadow-lg" size={34} aria-hidden="true" />
                   <div className="rounded-md bg-[#34DA4F]/15 p-1"><FakeBars seed={3} className="h-10" /></div>

@@ -19,10 +19,10 @@ import { SITE_URL, SITE_NAME_ZH, SHAREHOLDER_FAQ, SHAREHOLDER_STEPS, AUTHOR_URL,
  */
 
 const PATH = "/shareholder-gift-cards";
-const TITLE = "股東紀念品禮物卡怎麼轉成雲端版本？7-11、全家禮物卡數位化教學";
+const TITLE = "股東紀念品禮物卡怎麼轉成雲端版本？7-11 禮物卡數位化教學（全家即將開放）";
 const DESCRIPTION =
-  "股東會紀念品領到一疊 7-11、全家禮物卡？用免費的 ZJ Card 掃描卡片背面條碼，6 個步驟把紀念品禮物卡轉成手機裡的雲端版本，自動統計張數與總餘額，結帳直接出示條碼。";
-const UPDATED = "2026-12-01";
+  "股東會紀念品領到一疊 7-11 禮物卡？用免費的 ZJ Card 掃描卡片背面條碼（全家即將開放），6 個步驟把紀念品禮物卡轉成手機裡的雲端版本，自動統計張數與總餘額，結帳直接出示條碼。";
+const UPDATED = "2026-12-27";
 
 export const metadata: Metadata = {
   title: { absolute: `${TITLE}｜ZJ Card 奇蹟卡` },
@@ -64,7 +64,7 @@ const STEP_ICONS = [Layers, Smartphone, Store, ScanBarcode, Repeat, Wallet];
 const TIPS = [
   { icon: Sun, t: "光線充足、卡片放平" },
   { icon: Ruler, t: "距離約 20 公分" },
-  { icon: ArrowUpDown, t: "全家卡兩個條碼一起入鏡" },
+  { icon: ArrowUpDown, t: "卡號、密碼兩個條碼都入鏡" },
   { icon: ListOrdered, t: "同面額先掃完再換" },
 ];
 
@@ -84,7 +84,7 @@ export default function ShareholderGiftCardsPage() {
         headline: TITLE,
         description: DESCRIPTION,
         inLanguage: "zh-TW",
-        datePublished: UPDATED,
+        datePublished: "2026-12-01",
         dateModified: UPDATED,
         mainEntityOfPage: `${SITE_URL}${PATH}`,
         image: `${SITE_URL}/opengraph-image.png`,
@@ -95,10 +95,10 @@ export default function ShareholderGiftCardsPage() {
       {
         "@type": "HowTo",
         name: "如何把股東紀念品的實體禮物卡轉成雲端版本",
-        description: "使用免費的 ZJ Card 掃描 7-11、全家禮物卡背面條碼，把股東會紀念品禮物卡存到手機並同步到 Google Drive。",
+        description: "使用免費的 ZJ Card 掃描 7-11 禮物卡背面條碼（全家即將開放），把股東會紀念品禮物卡存到手機並同步到 Google Drive。",
         totalTime: "PT5M",
         estimatedCost: { "@type": "MonetaryAmount", currency: "TWD", value: "0" },
-        supply: [{ "@type": "HowToSupply", name: "7-11 或全家的實體禮物卡" }],
+        supply: [{ "@type": "HowToSupply", name: "7-11 的實體禮物卡" }],
         tool: [
           { "@type": "HowToTool", name: "有相機的智慧型手機" },
           { "@type": "HowToTool", name: "Google 帳號" },
@@ -145,20 +145,20 @@ export default function ShareholderGiftCardsPage() {
                 <span className="text-[#0EBE2C]">怎麼轉成雲端版本？</span>
               </h1>
               <p className="text-sm font-bold text-slate-400">
-                <time dateTime={UPDATED}>更新於 2026 年 12 月 1 日</time> · JZC Design
+                <time dateTime={UPDATED}>更新於 2026 年 12 月 27 日</time> · JZC Design
               </p>
               {/* 重點摘要：給讀者與 AI 的直接答案 */}
               <div className="rounded-[1.5rem] border border-[#34DA4F]/20 bg-white/70 p-5 backdrop-blur">
                 <p className="text-xs font-black uppercase tracking-[0.2em] text-[#0EBE2C]">一句話答案</p>
                 <p className="mt-2 leading-relaxed text-slate-700">
-                  股東會紀念品如果是 <strong>7-11</strong> 或<strong>全家禮物卡</strong>，用免費的 <strong>ZJ Card</strong>（gift.jzc.tw）掃描卡背條碼，就能把卡號、密碼與餘額存進手機，加密同步到你的 Google Drive，結帳直接出示手機條碼。
+                  股東會紀念品如果是 <strong>7-11 禮物卡</strong>，用免費的 <strong>ZJ Card</strong>（gift.jzc.tw）掃描卡背條碼，就能把卡號、密碼與餘額存進手機，加密同步到你的 Google Drive，結帳直接出示手機條碼。全家禮物卡的掃描即將開放。
                 </p>
               </div>
             </div>
             <div className="relative mx-auto h-[300px] w-full max-w-sm" aria-hidden="true">
               <div className="absolute left-0 top-4 w-[62%] -rotate-12 opacity-80"><MockCard merchant="7-11" amount={50} seed={77} className="zj-float" /></div>
-              <div className="absolute right-0 top-0 w-[62%] rotate-12 opacity-80"><MockCard merchant="全家" amount={200} seed={31} className="zj-float [animation-delay:1s]" /></div>
-              <div className="absolute left-[16%] top-16 z-10 w-[68%]"><MockCard merchant="全家" amount={100} seed={11} double className="zj-float [animation-delay:2s]" /></div>
+              <div className="absolute right-0 top-0 w-[62%] rotate-12 opacity-80"><MockCard merchant="7-11" amount={200} seed={31} className="zj-float [animation-delay:1s]" /></div>
+              <div className="absolute left-[16%] top-16 z-10 w-[68%]"><MockCard merchant="7-11" amount={100} seed={11} double className="zj-float [animation-delay:2s]" /></div>
             </div>
           </div>
         </section>

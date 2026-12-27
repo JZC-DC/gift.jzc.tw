@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   openGraph: {
     title: "ZJ Card 奇蹟卡｜實體禮物卡雲端卡包",
-    description: "掃描 7-11、全家禮物卡條碼存到手機，加密同步到你的 Google Drive。股東紀念品禮物卡也能一次轉成雲端版本。",
+    description: "掃描 7-11 禮物卡條碼存到手機（全家即將開放），加密同步到你的 Google Drive。股東紀念品禮物卡也能一次轉成雲端版本。",
     url: SITE_URL,
     siteName: "ZJ Card 奇蹟卡",
     locale: "zh_TW",
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "ZJ Card 奇蹟卡｜實體禮物卡雲端卡包",
-    description: "掃描 7-11、全家禮物卡條碼存到手機，加密同步到你的 Google Drive。",
+    description: "掃描 7-11 禮物卡條碼存到手機（全家即將開放），加密同步到你的 Google Drive。",
   },
   verification: {
     google: "google2724af9db4dd6e10",

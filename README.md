@@ -2,7 +2,7 @@
 
 # 💎 ZJ Card 奇蹟卡
 ### 實體禮物卡，一掃變成雲端卡包
-*Turn physical 7-11 & FamilyMart gift cards into an encrypted cloud wallet.*
+*Turn physical 7-11 gift cards into an encrypted cloud wallet. FamilyMart coming soon.*
 
 **🌐 官網與立即使用：[gift.jzc.tw](https://gift.jzc.tw)** ・ [股東紀念品禮物卡轉雲端教學](https://gift.jzc.tw/shareholder-gift-cards)
 
@@ -25,14 +25,14 @@
 ---
 
 ## 📖 專案簡介 (Introduction)
-**ZJ Card（奇蹟卡）** 是免費的實體禮物卡雲端卡包網頁 App（PWA）。用手機相機掃描 **7-11 禮物卡**與**全家禮物卡**背面的條碼，就能把卡號、密碼與餘額存到手機，結帳時直接出示條碼；資料經 AES-256-GCM 加密後同步到你自己的 Google Drive。股東會紀念品領到一疊禮物卡，也能一次批量轉成雲端版本。
+**ZJ Card（奇蹟卡）** 是免費的實體禮物卡雲端卡包網頁 App（PWA）。用手機相機掃描 **7-11 禮物卡**背面的條碼（**全家禮物卡**即將開放），就能把卡號、密碼與餘額存到手機，結帳時直接出示條碼；資料經 AES-256-GCM 加密後同步到你自己的 Google Drive。股東會紀念品領到一疊禮物卡，也能一次批量轉成雲端版本。
 
 > [!IMPORTANT]
 > **隱私第一 (Privacy First)**：所有敏感數據在同步前均經過 Web Crypto API 本地加密。每位使用者擁有專屬的隨機 AES-256 金鑰，存放於只有本程式能存取的 Google Drive 隱藏應用程式資料夾，開發者不經手任何資料與金鑰。
 
 ## ✨ 核心特色 (Key Features)
 
-- 📷 **掃描條碼自動建卡**：支援 7-11 與全家禮物卡；全家卡背面的卡號與密碼雙條碼一次讀取並自動分辨。
+- 📷 **掃描條碼自動建卡**：支援 7-11 禮物卡，卡號與密碼一次讀取；全家禮物卡即將開放。
 - 🗂️ **批量掃描**：選好商家與面額後一張接一張掃，適合股東紀念品、年節禮品。
 - 💰 **餘額管理**：面額快選 35 / 50 / 100 / 200，點金額即可更新；首頁顯示張數與總餘額，可依商家切換。
 - 🔍 **結帳全螢幕條碼**：點一下放大，店員好掃。
