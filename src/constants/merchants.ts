@@ -33,6 +33,9 @@ export function merchantLabel(id: string): string {
 /** 掃描頁內建的商家 (有專屬掃描規則)，依顯示順序 (v2.37.0) */
 export const BUILTIN_SCAN_MERCHANTS = ["7-11", "全家"];
 
+/** 掃描頁標示「即將開放」、暫時不能選的商家；重新開放時從這裡移除即可 (v2.43.2) */
+export const COMING_SOON_SCAN_MERCHANTS = ["全家"];
+
 export const MAX_MERCHANT_NAME = 20;
 
 /**

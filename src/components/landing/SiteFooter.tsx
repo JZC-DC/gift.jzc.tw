@@ -9,7 +9,7 @@ export default function SiteFooter() {
         <div className="space-y-3">
           <p className="text-lg font-black text-slate-900">ZJ Card 奇蹟卡</p>
           <p className="text-sm leading-relaxed text-slate-500">
-            免費的實體禮物卡雲端卡包。支援 7-11 與全家禮物卡，資料加密存在你自己的 Google Drive。
+            免費的實體禮物卡雲端卡包。支援 7-11 禮物卡，全家即將開放，資料加密存在你自己的 Google Drive。
           </p>
           <p className="text-xs font-bold text-slate-300" data-nosnippet>v{VERSION}</p>
         </div>

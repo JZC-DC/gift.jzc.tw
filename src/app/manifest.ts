@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'ZJ Card - 奇蹟卡',
     short_name: 'ZJ Card',
-    description: '免費的實體禮物卡雲端卡包，支援 7-11 與全家禮物卡',
+    description: '免費的實體禮物卡雲端卡包，支援 7-11 禮物卡，全家即將開放',
     start_url: '/dashboard',
     display: 'standalone',
     background_color: '#F9FAFB',

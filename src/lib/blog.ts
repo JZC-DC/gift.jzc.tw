@@ -21,7 +21,7 @@ export interface Post {
 export const BLOG_PATH = "/blog";
 export const BLOG_TITLE = "禮物卡使用教學";
 export const BLOG_DESCRIPTION =
-  "7-11 商品卡、全家禮物卡怎麼用、餘額怎麼查、怎麼放進手機？ZJ Card 部落格用圖解把超商禮物卡的常見問題講清楚。";
+  "7-11 商品卡怎麼用、餘額怎麼查、怎麼放進手機？ZJ Card 部落格用圖解把超商禮物卡的常見問題講清楚。";
 
 export const GIFT_CARD_711: Post = {
   path: "/blog/7-11-gift-card",
@@ -39,7 +39,7 @@ export const SHAREHOLDER_POST: Post = {
   excerpt: "零股領到一疊超商卡？6 個步驟一次掃完，自動加總餘額。",
   category: "股東紀念品",
   published: "2026-12-01",
-  updated: "2026-12-01",
+  updated: "2026-12-27",
   cover: "card-stack",
 };
 

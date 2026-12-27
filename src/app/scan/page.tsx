@@ -7,7 +7,7 @@ import ScannerOverlay from "@/components/ScannerOverlay";
 import { useCardStore } from "@/store/useCardStore";
 import { ScanLine, ChevronLeft } from "lucide-react";
 import { profileForMerchant } from "@/constants/scannerProfiles";
-import { BUILTIN_SCAN_MERCHANTS, merchantLabel } from "@/constants/merchants";
+import { BUILTIN_SCAN_MERCHANTS, COMING_SOON_SCAN_MERCHANTS, merchantLabel } from "@/constants/merchants";
 
 const QUICK_AMOUNTS = [35, 50, 100, 200];
 
@@ -175,15 +175,20 @@ export default function ScanPage() {
                    <span className="text-[9px] text-[#34DA4F] font-black">{activeProfile.id === "Generic" ? "通用模式" : `${activeProfile.name}模式`}</span>
                 </div>
                 <div className="flex gap-2 overflow-x-auto pb-4 pt-1 scrollbar-hide snap-x">
-                  {merchantOptions.map((m) => (
-                    <button
-                      key={m}
-                      onClick={() => handleMerchantChange(m)}
-                      className={`shrink-0 px-6 py-4 rounded-[1.5rem] font-black transition-all snap-start border-2 text-sm ${merchant === m ? 'bg-slate-900 text-[#34DA4F] border-slate-900 shadow-xl' : 'bg-white text-slate-400 border-slate-100'}`}
-                    >
-                      {merchantLabel(m)}
-                    </button>
-                  ))}
+                  {merchantOptions.map((m) => {
+                    const comingSoon = COMING_SOON_SCAN_MERCHANTS.includes(m);
+                    return (
+                      <button
+                        key={m}
+                        onClick={() => handleMerchantChange(m)}
+                        disabled={comingSoon}
+                        className={`shrink-0 px-6 py-4 rounded-[1.5rem] font-black transition-all snap-start border-2 text-sm ${merchant === m ? 'bg-slate-900 text-[#34DA4F] border-slate-900 shadow-xl' : comingSoon ? 'bg-slate-100 text-slate-500 border-slate-100 cursor-not-allowed' : 'bg-white text-slate-400 border-slate-100'}`}
+                      >
+                        {merchantLabel(m)}
+                        {comingSoon && <span className="ml-2 text-xs font-bold">即將開放</span>}
+                      </button>
+                    );
+                  })}
 
                 </div>
               </div>
