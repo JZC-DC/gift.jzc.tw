@@ -43,6 +43,16 @@ describe('SessionSync', () => {
     expect(s().user?.earlyAccess).toBe(true);
   });
 
+  it('keeps early access offline, and forgets it once the server says no', async () => {
+    vi.stubGlobal('fetch', async () => { throw new TypeError('failed'); });
+    await render({ ...signedIn, earlyAccess: true }, 'authenticated');
+    s().setUser(null);
+    await render(null, 'unauthenticated');
+    expect(s()).toMatchObject({ offline: true, user: { earlyAccess: true } });
+    await render(signedIn, 'authenticated');
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual(account);
+  });
+
   it.each([
     ['the network is down', async () => { throw new TypeError('failed'); }],
     ['the server has an error', async () => new Response('{}', { status: 500 })],

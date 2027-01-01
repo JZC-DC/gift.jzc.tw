@@ -2,10 +2,11 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import { ScannerProfile } from "@/constants/scannerProfiles";
-import { pickCardAndPin, orderByCardPosition, type ZxingHit } from "@/lib/barcodeOrder";
+import { pickCardAndPin, type ZxingHit } from "@/lib/barcodeOrder";
+import { splitCardAndPin } from "@/lib/familymart";
 import { startZxingCamera, maskCode, type ZxingCamera, type ZxingDebug } from "@/lib/zxingCamera";
 
-export type ScanState = "idle" | "scanning-a" | "scanning-b" | "success" | "error" | "duplicate" | "loading" | "cooldown";
+export type ScanState = "idle" | "scanning-a" | "scanning-b" | "success" | "error" | "duplicate" | "loading" | "cooldown" | "choose-card";
 
 interface BarcodeData {
   primary: string | null;
@@ -95,52 +96,61 @@ export function useScanner(elementId: string, profile: ScannerProfile, debugMode
     }, 2500);
   }, [setScanStateSync, resetData]);
 
+  // v2.45.0 全家：兩條都讀到後才用檢查碼分辨卡號與密碼；分不出來就請使用者對照卡片選
+  const finishPair = (a: string, b: string, profile: ScannerProfile) => {
+    isProcessing.current = true;
+    triggerVibrate(profile.vibrationPattern);
+    const split = splitCardAndPin(a, b);
+    dataRef.current = { primary: split?.card ?? a, secondary: split?.pin ?? b };
+    setData({ ...dataRef.current });
+    if (!split) {
+      setScanStateSync("choose-card");
+      return;
+    }
+    setScanStateSync("success");
+    setTimeout(startCooldown, 50);
+  };
+
+  /** v2.45.0 使用者選了哪一條是卡片上印的卡號 */
+  const chooseCard = useCallback((card: string) => {
+    const { primary, secondary } = dataRef.current;
+    if (scanStateRef.current !== "choose-card" || !primary || !secondary) return;
+    dataRef.current = card === secondary ? { primary: secondary, secondary: primary } : { primary, secondary };
+    setData({ ...dataRef.current });
+    setScanStateSync("success");
+    setTimeout(startCooldown, 50);
+  }, [setScanStateSync, startCooldown]);
+
   // v2.37.5 全家 (Quagga)：Quagga2 的結果沒有 confidence，改以條碼規則把關。
-  // 同一畫面讀到兩個 → 上面的是卡號；只讀到一個 → 先記住當卡號，等另一個 (密碼) 也讀到才記錄。
+  // 只讀到一個 → 先記住，還不判斷是卡號或密碼，等另一個也讀到才記錄。
   const handleRequireBoth = (results: any[], profile: ScannerProfile) => {
-    const seen: { code: string; y: number; line: { x: number; y: number }[]; direction?: number }[] = [];
+    const seen: string[] = [];
     for (const r of results) {
       const code = r?.codeResult?.code;
       if (typeof code !== "string" || !profile.primaryValidator(code)) continue;
-      if (seen.some((s) => s.code === code)) continue;
-      const line = r.line as { x: number; y: number }[] | undefined;
-      const y = line && line.length >= 2 ? (line[0].y + line[1].y) / 2 : 0;
-      seen.push({ code, y, line: line ?? [], direction: r.codeResult.direction });
+      if (!seen.includes(code)) seen.push(code);
     }
     if (debugModeRef.current && seen.length > 0) {
-      quaggaDebug.current.lastSeen = seen.map((s) => maskCode("Code39", s.code));
+      quaggaDebug.current.lastSeen = seen.map((code) => maskCode("Code39", code));
       quaggaDebug.current.bestPair = Math.max(quaggaDebug.current.bestPair, seen.length);
       setDebugInfo({ ...quaggaDebug.current });
     }
     if (seen.length === 0) return;
 
-    const current = dataRef.current;
-    let card: string | null = null;
-    let pin: string | null = null;
+    const first = dataRef.current.primary;
     if (seen.length >= 2) {
-      // 依讀取方向判斷卡片上方 (卡片倒拿也對)；判斷不出來才用畫面上下
-      const [a, b] = orderByCardPosition(seen[0], seen[1]) ?? [...seen].sort((p, q) => p.y - q.y);
-      card = a.code;
-      pin = b.code;
-    } else if (!current.primary) {
+      // 超過兩個代表旁邊還有別張卡，等畫面裡只剩這張卡的兩條
+      if (seen.length === 2) finishPair(seen[0], seen[1], profile);
+    } else if (!first) {
       isProcessing.current = true;
       triggerVibrate(60);
-      dataRef.current = { primary: seen[0].code, secondary: null };
+      dataRef.current = { primary: seen[0], secondary: null };
       setData({ ...dataRef.current });
       setScanStateSync("scanning-b");
       setTimeout(() => { if (isMounted.current) isProcessing.current = false; }, 800);
-      return;
-    } else if (profile.secondaryValidator(seen[0].code, current.primary)) {
-      card = current.primary;
-      pin = seen[0].code;
+    } else if (profile.secondaryValidator(seen[0], first)) {
+      finishPair(first, seen[0], profile);
     }
-    if (!card || !pin) return;
-    isProcessing.current = true;
-    triggerVibrate(profile.vibrationPattern);
-    dataRef.current = { primary: card, secondary: pin };
-    setData({ primary: card, secondary: pin });
-    setScanStateSync("success");
-    setTimeout(startCooldown, 50);
   };
 
   const handleDetected = useCallback((result: any) => {
@@ -224,12 +234,7 @@ export function useScanner(elementId: string, profile: ScannerProfile, debugMode
     const profile = profileRef.current;
     const pair = pickCardAndPin(hits, profile.primaryValidator);
     if (pair) {
-      isProcessing.current = true;
-      triggerVibrate(profile.vibrationPattern);
-      dataRef.current = { primary: pair.card, secondary: pair.pin };
-      setData({ primary: pair.card, secondary: pair.pin });
-      setScanStateSync("success");
-      setTimeout(startCooldown, 50);
+      finishPair(pair.card, pair.pin, profile);
       return;
     }
     // 只讀到一個：提示讓另一個條碼也入鏡，但不記錄
@@ -382,5 +387,6 @@ export function useScanner(elementId: string, profile: ScannerProfile, debugMode
     stopScanning,
     resetData,
     skipSecondary,
+    chooseCard,
   };
 }

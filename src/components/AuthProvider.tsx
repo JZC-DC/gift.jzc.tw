@@ -71,9 +71,10 @@ export function SessionSync() {
         email: session.user?.email || null,
         displayName: session.user?.name || null,
       };
-      setUser({ ...account, driveToken: (session as any).accessToken || null, earlyAccess: (session as any).earlyAccess === true });
+      const earlyAccess = (session as any).earlyAccess === true;
+      setUser({ ...account, driveToken: (session as any).accessToken || null, earlyAccess });
       setOffline(false);
-      if (account.email) saveIdentity({ ...account, email: account.email });
+      if (account.email) saveIdentity({ ...account, email: account.email, ...(earlyAccess && { earlyAccess }) });
       return;
     }
 

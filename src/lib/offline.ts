@@ -10,6 +10,8 @@ export interface DeviceIdentity {
   uid: string;
   email: string;
   displayName: string | null;
+  /** v2.45.0 搶先測試資格也要記住，門市沒網路時才不會換回舊的條碼 */
+  earlyAccess?: true;
 }
 
 export function loadIdentity(): DeviceIdentity | null {
