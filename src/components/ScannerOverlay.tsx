@@ -47,8 +47,9 @@ export default function ScannerOverlay({
              <div className="bg-black/40 backdrop-blur-xl border border-white/10 px-5 py-2 rounded-full flex items-center gap-3">
                 <div className={`w-2 h-2 rounded-full ${scanState === "success" || scanState === "cooldown" ? "bg-[#34DA4F]" : "bg-[#34DA4F] animate-pulse"}`} />
                 <span className="text-white font-black text-[10px] tracking-[0.2em] uppercase">
-                  {scanState === "scanning-a" ? (pairMode ? "讓兩個條碼都入鏡" : "等待卡號") : 
-                   scanState === "scanning-b" ? (pairMode ? "再讓另一個條碼入鏡" : "等待密碼") : 
+                  {scanState === "scanning-a" ? (pairMode ? "讓兩個條碼都入鏡" : hideSkip ? "等待條碼" : "等待卡號") : 
+                   scanState === "scanning-b" ? (pairMode ? "再讓另一個條碼入鏡" : hideSkip ? "再掃另一條" : "等待密碼") : 
+                   scanState === "choose-card" ? "請選出卡號" : 
                    scanState === "success" || scanState === "cooldown" ? "記錄成功" : "準備中"}
                 </span>
              </div>

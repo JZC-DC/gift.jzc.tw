@@ -3,6 +3,9 @@ import { parseBalance } from "@/lib/cardSummary";
 import { merchantLabel } from "@/constants/merchants";
 import Barcode from "react-barcode";
 import { Maximize2, X } from "lucide-react";
+import FamilyMartBarcode from "@/components/FamilyMartBarcode";
+import { useAuthStore } from "@/store/useAuthStore";
+import { displayCodes } from "@/lib/familymart";
 
 // v2.40.1 條碼比畫面寬時等比例縮小，不會被切掉 (全家的條碼比 7-11 長)
 const BARCODE_FIT = "max-w-full h-auto";
@@ -24,6 +27,9 @@ const GiftCard = memo(({ card, onDelete, onUpdateAmount }: GiftCardProps) => {
   // v2.36.0 點金額直接改餘額
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState("");
+  // v2.45.0 全家的條碼是 Code 39，與 7-11 (Code 128) 分開顯示；先只給搶先測試帳號，其他人維持原樣
+  const earlyAccess = useAuthStore((state) => state.user?.earlyAccess === true);
+  const family = earlyAccess && card.merchant === "全家" ? displayCodes(card.barcode, card.secondaryBarcode) : null;
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -101,6 +107,12 @@ const GiftCard = memo(({ card, onDelete, onUpdateAmount }: GiftCardProps) => {
         <div className="w-full h-[1px] bg-slate-50 mb-6 relative" />
 
         {/* 條碼顯示區 - 直接在背景上，對等化與最大化 */}
+        {family ? (
+          <div className="w-full flex flex-col gap-6 items-center relative z-10">
+            <FamilyMartBarcode card={family.card} pin={family.pin} />
+            <p className="text-sm font-bold text-slate-500">結帳時請按右上角放大</p>
+          </div>
+        ) : (
         <div className="w-full flex flex-col gap-8 items-center overflow-hidden relative z-10">
           {/* 條碼 1 */}
           <div className="w-full h-24 flex items-center justify-center">
@@ -134,6 +146,7 @@ const GiftCard = memo(({ card, onDelete, onUpdateAmount }: GiftCardProps) => {
             </div>
           )}
         </div>
+        )}
 
         {/* 功能按鈕 */}
         <div className="mt-8 w-full relative z-20">
@@ -151,8 +164,27 @@ const GiftCard = memo(({ card, onDelete, onUpdateAmount }: GiftCardProps) => {
         </div>
       </div>
 
+      {/* v2.45.0 全家全螢幕：Code 39 比較長，轉成橫向才夠寬 */}
+      {isFull && family && (
+        <div className="fixed inset-0 z-[100] bg-white overflow-hidden animate-in fade-in duration-300">
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 portrait:rotate-90 portrait:w-[100dvh] portrait:h-[100dvw] landscape:w-[100dvw] landscape:h-[100dvh] flex flex-col justify-center gap-3 px-12 py-3">
+            <div className="flex items-center justify-between">
+              <p className="text-lg font-black text-slate-900">{merchantLabel(card.merchant)} ${card.amount}</p>
+              <button
+                onClick={() => setIsFull(false)}
+                aria-label="關閉"
+                className="p-2.5 bg-slate-100 text-slate-600 rounded-full active:scale-90"
+              >
+                <X size={24} />
+              </button>
+            </div>
+            <FamilyMartBarcode card={family.card} pin={family.pin} large />
+          </div>
+        </div>
+      )}
+
       {/* 全螢幕放大 Modal */}
-      {isFull && (
+      {isFull && !family && (
         <div className="fixed inset-0 z-[100] bg-white flex flex-col items-center justify-center p-6 animate-in fade-in zoom-in duration-300">
            <button 
              onClick={() => setIsFull(false)}

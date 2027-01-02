@@ -34,8 +34,8 @@ vi.mock("@/lib/zxingCamera", () => ({
   },
 }));
 
-// 假號碼，格式與全家禮物卡相同
-const CARD = "E123456789012345";
+// 假號碼，格式與全家禮物卡相同；CARD 的最後一碼符合卡號檢查碼，PIN 不符合
+const CARD = "E123456789012342";
 const PIN = "E987654321098765";
 const at = (text: string, y: number): ZxingHit => ({
   text,
@@ -100,10 +100,37 @@ describe("useScanner", () => {
     expect(api.scanState).toBe("success");
   });
 
-  it("全家同一畫面讀到兩個時，上面的是卡號", async () => {
+  it("全家先單獨掃到密碼，也不會把密碼存成卡號", async () => {
     env = await mount("全家");
-    await act(async () => { mocks.detected!([q(PIN, 600), q(CARD, 300)]); });
+    await act(async () => { mocks.detected!([q(PIN, 600)]); });
+    expect(api.scanState).toBe("scanning-b");
+    await act(async () => { await vi.advanceTimersByTimeAsync(900); mocks.detected!([q(CARD, 300)]); });
     expect(api.data).toEqual({ primary: CARD, secondary: PIN });
+    expect(api.scanState).toBe("success");
+  });
+
+  it("全家同一畫面讀到兩個時，不管位置都用檢查碼分辨", async () => {
+    env = await mount("全家");
+    await act(async () => { mocks.detected!([q(PIN, 300), q(CARD, 600)]); });
+    expect(api.data).toEqual({ primary: CARD, secondary: PIN });
+  });
+
+  it("全家畫面裡超過兩個條碼時先不記錄", async () => {
+    env = await mount("全家");
+    await act(async () => { mocks.detected!([q(CARD, 300), q(PIN, 600), q("E555555555555555", 900)]); });
+    expect(api.scanState).toBe("scanning-a");
+  });
+
+  it("全家檢查碼分不出來時由使用者選，選之前不記錄也不再掃", async () => {
+    env = await mount("全家");
+    const OTHER = "E123456789012345"; // 也不符合檢查碼
+    await act(async () => { mocks.detected!([q(PIN, 300), q(OTHER, 600)]); });
+    expect(api.scanState).toBe("choose-card");
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000); mocks.detected!([q(CARD, 300), q(PIN, 600)]); });
+    expect(api.scanState).toBe("choose-card");
+    await act(async () => { api.chooseCard(OTHER); });
+    expect(api.scanState).toBe("success");
+    expect(api.data).toEqual({ primary: OTHER, secondary: PIN });
   });
 
   it("全家不能跳過密碼，格式不符的條碼不記錄", async () => {
@@ -114,6 +141,14 @@ describe("useScanner", () => {
     await act(async () => { api.skipSecondary(); });
     expect(api.scanState).toBe("scanning-b");
     expect(api.data.secondary).toBeNull();
+  });
+
+  it("7-11 照原本的規則分辨：16 位數字是卡號，另一條是密碼", async () => {
+    env = await mount("7-11");
+    const hit = (code: string) => ({ codeResult: { code, format: "code_128", confidence: 0.9 } });
+    await act(async () => { mocks.detected!([hit("87654321"), hit("1234567890123456")]); });
+    expect(api.data).toEqual({ primary: "1234567890123456", secondary: "87654321" });
+    expect(api.scanState).toBe("success");
   });
 
   it("7-11 維持原本的 Quagga 設定", async () => {

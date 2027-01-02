@@ -8,6 +8,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { useCardStore } from "@/store/useCardStore";
 import { ScanLine, ChevronLeft } from "lucide-react";
 import { profileForMerchant } from "@/constants/scannerProfiles";
+import { printedCardNumber } from "@/lib/familymart";
 import { BUILTIN_SCAN_MERCHANTS, merchantLabel, scanMerchantState } from "@/constants/merchants";
 
 const QUICK_AMOUNTS = [35, 50, 100, 200];
@@ -51,7 +52,9 @@ export default function ScanPage() {
     errorMsg, 
     isDualMode, 
     setIsDualMode, 
-    skipSecondary 
+    skipSecondary,
+    chooseCard,
+    resetData
   } = useScanner("reader-video", activeProfile, debugMode);
   
   // v2.29.0 初始化模式偏好：預設為開啟 (dual)
@@ -283,6 +286,27 @@ export default function ScanPage() {
            )}
            {errorMsg && <div className="text-red-400">{errorMsg}</div>}
          </div>
+       )}
+       {/* v2.45.0 全家：檢查碼分不出卡號與密碼時，請使用者對照卡片選一次 */}
+       {scanState === "choose-card" && data.primary && data.secondary && (
+          <div className="absolute inset-0 z-[70] bg-slate-900/95 flex flex-col items-center justify-center p-6 text-center">
+             <h2 className="text-white text-2xl font-black">哪一個是卡片上印的號碼？</h2>
+             <p className="text-slate-300 text-sm mt-3 leading-relaxed">請對照卡片背面，選出印在條碼旁邊的那一串。</p>
+             <div className="flex flex-col w-full gap-3 mt-8 max-w-sm">
+               {[data.primary, data.secondary].map((code) => (
+                 <button
+                   key={code}
+                   onClick={() => chooseCard(code)}
+                   className="w-full bg-white text-slate-900 font-black py-5 rounded-3xl text-lg tabular-nums active:scale-95 transition-all"
+                 >
+                   {printedCardNumber(code)}
+                 </button>
+               ))}
+               <button onClick={resetData} className="w-full bg-white/10 text-slate-200 font-bold py-4 rounded-3xl active:scale-95 transition-all">
+                 都不是，重新掃描
+               </button>
+             </div>
+          </div>
        )}
        {scanState === "error" && (
           <div className="absolute inset-0 z-[70] bg-slate-900 flex flex-col items-center justify-center p-8 text-center">

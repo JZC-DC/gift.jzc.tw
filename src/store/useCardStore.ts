@@ -87,7 +87,9 @@ export const useCardStore = create<CardStore>()(
 
       addCard: (newCard) => {
         const { cards } = get();
-        const isDuplicate = cards.some(c => c.barcode === newCard.barcode);
+        // v2.45.0 全家以前可能把卡號與密碼存反，兩條都要比對，避免同一張卡存兩次
+        const isDuplicate = cards.some(c => c.barcode === newCard.barcode
+          || (newCard.merchant === "全家" && c.merchant === "全家" && c.secondaryBarcode === newCard.barcode));
         if (isDuplicate) {
           alert("⚠️ 此卡片早已被掃描存檔，請更換下一張！");
           return false;
